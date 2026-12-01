@@ -173,10 +173,8 @@ class PipelineTableRepository {
       $params[':smeth'] = (string)$filters['submissionMethod'];
       $inner[] = "rfq.submission_method = :smeth";
     }
-    if (!empty($filters['bidType'])) {
-      $params[':bt'] = $filters['bidType'];
-      $inner[] = "rfq.type_of_bid = :bt";
-    }
+    $bidTypes = self::cleanStrings($filters['bidTypes'] ?? []);
+    if ($bidTypes) $inner[] = "rfq.type_of_bid IN (" . self::bindList($bidTypes, 'bt', $params) . ")";
     if (!empty($filters['contractType'])) {
       if ($filters['contractType'] === 'Uncategorized') {
         $inner[] = "(rfq.type_of_contract IS NULL OR rfq.type_of_contract = '')";
@@ -185,10 +183,8 @@ class PipelineTableRepository {
         $inner[] = "rfq.type_of_contract = :ct";
       }
     }
-    if (!empty($filters['user'])) {
-      $params[':uid'] = (int)$filters['user'];
-      $inner[] = "rfq.usuario_designado = :uid";
-    }
+    $users = self::cleanIds($filters['users'] ?? []);
+    if ($users) $inner[] = "rfq.usuario_designado IN (" . self::bindList($users, 'uid', $params) . ")";
     if (!empty($filters['dueDate'])) {
       $clause = self::dueDateClause($filters['dueDate']);
       if ($clause !== null) $inner[] = $clause;
@@ -229,6 +225,33 @@ class PipelineTableRepository {
     }
 
     return [implode(' AND ', $inner), $statusWhere, $params];
+  }
+
+  /** Multi-select values: trimmed, non-empty, unique strings. A scalar counts as one value. */
+  private static function cleanStrings($values) {
+    $out = [];
+    foreach ((array)$values as $v) {
+      if (!is_scalar($v)) continue;
+      $v = trim((string)$v);
+      if ($v !== '') $out[$v] = true;
+    }
+    return array_keys($out);
+  }
+
+  /** Multi-select user ids: positive integers only, unique; anything else is dropped. */
+  private static function cleanIds($values) {
+    $out = [];
+    foreach ((array)$values as $v) {
+      if (is_scalar($v) && preg_match('/^\s*\d+\s*$/', (string)$v) && (int)$v > 0) $out[(int)$v] = true;
+    }
+    return array_keys($out);
+  }
+
+  /** Binds $values as :{prefix}0, :{prefix}1 … into $params; returns the placeholder list. */
+  private static function bindList(array $values, $prefix, array &$params) {
+    $ph = [];
+    foreach (array_values($values) as $i => $v) { $ph[] = ":$prefix$i"; $params[":$prefix$i"] = $v; }
+    return implode(',', $ph);
   }
 
   /** Internal Due Date preset WHERE fragment, purely date-based (server CURDATE()). */

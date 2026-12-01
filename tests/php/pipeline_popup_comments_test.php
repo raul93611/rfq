@@ -71,7 +71,7 @@ try {
   check('quote with no comments -> empty thread', [], RepositorioComment::thread_for_rfq($c, $qNone));
 
   // --- table row comment count ---
-  $noF = ['quoteId' => '', 'channel' => '', 'emailCode' => '', 'statuses' => [], 'bidType' => '', 'user' => ''];
+  $noF = ['quoteId' => '', 'channel' => '', 'emailCode' => '', 'statuses' => [], 'bidTypes' => [], 'users' => []];
   $page = PipelineTableRepository::getPage($c, ['mode' => 'year', 'year' => 2095], $noF, 0);
   $counts = array_column($page['rows'], 'commentCount', 'id');
   check('table row exposes commentCount as an int', 3, $counts[$qWith] ?? null);

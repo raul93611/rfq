@@ -285,4 +285,63 @@ test.describe('Bid Pipeline Metrics — Table view', () => {
     expect(new URL(req.url()).searchParams.get('sort')).toBe('internalDueDate');
     await expect(th).toHaveAttribute('aria-sort', 'ascending');
   });
+
+  // bug: pipeline-multiselect-filters.md
+  async function pickTwo(page, hostId, param) {
+    const host = page.locator(hostId);
+    await host.locator('.pt-ms-trigger').click();
+    const opts = host.locator('.pt-ms-opt');
+    expect(await opts.count()).toBeGreaterThan(1);
+    const labels = [await opts.nth(0).locator('.pt-ms-label').textContent(), await opts.nth(1).locator('.pt-ms-label').textContent()];
+    await opts.nth(0).click();
+    const [res] = await Promise.all([
+      page.waitForResponse((r) => isTable(r) && new URL(r.url()).searchParams.getAll(param + '[]').length === 2),
+      opts.nth(1).click(),
+    ]);
+    const req = res.request();
+    await expect(host.locator('.pt-ms-head')).toHaveText('2 selected');
+    await expect(host.locator('.pt-ms-summary')).toHaveText(labels.join(', '));
+    await host.locator('.pt-ms-trigger').click(); // toggle the menu closed
+    await expect(host.locator('.pt-ms-menu')).toBeHidden();
+    return req;
+  }
+
+  test('Type of Bid and Designated User are checkbox multi-selects like Status', async ({ page }) => {
+    for (const id of ['#pt-status-ms', '#pt-bidtype-ms', '#pt-user-ms']) {
+      await expect(page.locator(id + ' .pt-ms-trigger')).toBeVisible();
+    }
+    await expect(page.locator('#pt-f-bidType')).toHaveCount(0);
+    await expect(page.locator('#pt-f-user')).toHaveCount(0);
+    await expect(page.locator('#pt-bidtype-ms .pt-ms-summary')).toHaveText('Any type');
+    await expect(page.locator('#pt-user-ms .pt-ms-summary')).toHaveText('Any user');
+  });
+
+  test('picking two types and two users sends both arrays, counts two filters, and Clear resets them', async ({ page }) => {
+    const btReq = await pickTwo(page, '#pt-bidtype-ms', 'bidTypes');
+    expect(new URL(btReq.url()).searchParams.getAll('bidTypes[]')).toHaveLength(2);
+    await expect(page.locator('#pt-filters-count')).toHaveText('1 filter applied');
+
+    const uReq = await pickTwo(page, '#pt-user-ms', 'users');
+    const url = new URL(uReq.url());
+    expect(url.searchParams.getAll('users[]')).toHaveLength(2);
+    expect(url.searchParams.getAll('bidTypes[]')).toHaveLength(2); // AND-combined with the other filter
+    await expect(page.locator('#pt-filters-count')).toHaveText('2 filters applied');
+
+    const [req] = await Promise.all([page.waitForRequest(isTable), page.click('#pt-clear')]);
+    expect(req.url()).not.toContain('bidTypes');
+    expect(req.url()).not.toContain('users');
+    await expect(page.locator('#pt-filters-count')).toHaveText('No filters applied');
+    await expect(page.locator('#pt-bidtype-ms .pt-ms-summary')).toHaveText('Any type');
+    await expect(page.locator('#pt-user-ms .pt-ms-summary')).toHaveText('Any user');
+    await expect(page.locator('#pt-user-ms .pt-ms-head')).toHaveText('All users match');
+  });
+
+  test('a multi-select menu Clear empties only that filter', async ({ page }) => {
+    await pickTwo(page, '#pt-bidtype-ms', 'bidTypes');
+    const host = page.locator('#pt-bidtype-ms');
+    await host.locator('.pt-ms-trigger').click();
+    await host.locator('.pt-ms-clear').click();
+    await expect(host.locator('.pt-ms-head')).toHaveText('All types match');
+    await expect(host.locator('.pt-ms-opt.is-on')).toHaveCount(0);
+  });
 });
