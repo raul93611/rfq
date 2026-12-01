@@ -2,7 +2,7 @@
 
 The Pipeline Metrics quote popup shows the quote's comments as a chat-style thread above the comment box, and each table row shows a comment count.
 
-**Status:** planned
+**Status:** built
 
 ## Where it fits
 

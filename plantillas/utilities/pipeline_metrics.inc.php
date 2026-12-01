@@ -354,6 +354,7 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
     commentUrl: '<?= GUARDAR_COMMENT; ?>',
     editBase: '<?= EDITAR_COTIZACION; ?>/',
     filesUrl: '<?= QUOTE_SC; ?>get_quote_files/',
+    commentsUrl: '<?= QUOTE_SC; ?>get_quote_comments/',
     docsBase: '<?= DOCS; ?>',
     year: <?= $pm_current_year; ?>,
     month: <?= (int)date('n'); ?>,

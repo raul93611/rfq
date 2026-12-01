@@ -335,6 +335,10 @@ switch ($partes_ruta[1] ?? null) {
         $id_rfq = $partes_ruta[3];
         $ruta_elegida = 'scripts/utilities/get_quote_files.php';
         break;
+      case 'get_quote_comments':
+        $id_rfq = $partes_ruta[3] ?? 0;
+        $ruta_elegida = 'scripts/utilities/get_quote_comments.php';
+        break;
       case 'copy_quote':
         $id_rfq = $partes_ruta[3];
         $ruta_elegida = 'scripts/quote/copy_quote.php';

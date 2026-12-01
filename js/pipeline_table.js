@@ -76,7 +76,8 @@ var PipelineTableView = (function () {
   /** One <tr>. `pill` is the status pill markup (built from the page's status palette). */
   function rowHtml(b, pill) {
     return '<tr data-row="' + esc(b.id) + '">'
-      + '<td class="pt-td-id pt-sticky"><button type="button" class="pt-idlink" data-open="' + esc(b.id) + '">' + esc(b.id) + '</button></td>'
+      + '<td class="pt-td-id pt-sticky"><span class="pt-id-cell"><button type="button" class="pt-idlink" data-open="' + esc(b.id) + '">' + esc(b.id) + '</button>'
+      + commentBadgeHtml(b.id, b.commentCount) + '</span></td>'
       + '<td class="pt-td-mono">' + esc(b.created) + '</td>'
       + '<td class="pt-td-desc">' + (b.description ? '<div class="pt-desc" title="' + esc(b.description) + '">' + esc(b.description) + '</div>' : DASH) + '</td>'
       + '<td class="pt-td-ellip" title="' + esc(b.channel) + '">' + text(b.channel) + '</td>'
@@ -97,6 +98,39 @@ var PipelineTableView = (function () {
       + '</tr>';
   }
 
+  /** 💬 + count after the Quote ID; nothing at 0. Opens the popup via the same data-open as the ID. */
+  function commentBadgeHtml(id, count) {
+    count = parseInt(count, 10) || 0;
+    if (count <= 0) return '';
+    var noun = count === 1 ? 'comment' : 'comments';
+    return '<button type="button" class="pt-cmt-badge" data-open="' + esc(id) + '" data-testid="pt-cmt-badge-' + esc(id) + '"'
+      + ' aria-label="' + count + ' ' + noun + ' — open quote" title="' + count + ' ' + noun + '">'
+      + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>'
+      + count + '</button>';
+  }
+
+  /**
+   * Inner HTML of the popup's Comments section. state: 'loading' | 'error' | 'ready'.
+   * `comments` is oldest-first from get_quote_comments; `html` is already escaped + rendered
+   * server-side (render_comment_text), author/date are escaped here.
+   */
+  function commentsSectionHtml(state, comments) {
+    var list = comments || [];
+    var title = '<div class="qs-section-title">Comments' + (state === 'ready' ? ' <span class="qs-count" data-testid="qs-cm-count">' + list.length + '</span>' : '') + '</div>';
+    if (state === 'loading') return title + '<div class="qs-cm-state">Loading comments…</div>';
+    if (state === 'error') {
+      return title + '<div class="qs-cm-state is-error">Couldn\'t load comments. <button type="button" class="qs-cm-retry" data-testid="qs-cm-retry">Retry</button></div>';
+    }
+    if (list.length === 0) return title + '<div class="qs-cm-state">No comments yet — start the conversation below.</div>';
+    return title + '<div class="qs-thread-wrap"><ol class="qs-thread" aria-label="Comments, oldest first">'
+      + list.map(function (c) {
+          return '<li class="qs-cm" data-testid="qs-cm-' + esc(c.id) + '"><div class="qs-cm-meta">'
+            + '<span class="qs-cm-author">' + esc(c.user) + '</span><time class="qs-cm-time">' + esc(c.date) + '</time></div>'
+            + '<div class="qs-cm-text">' + c.html + '</div></li>';
+        }).join('')
+      + '</ol></div>';
+  }
+
   /** Empty state spanning `colspan` columns; `width` pins it to the visible part of the scroller. */
   function emptyRowHtml(colspan, anyFilters, width) {
     return '<tr><td colspan="' + colspan + '" class="pt-td-empty"><div class="pt-empty"' + (width ? ' style="width:' + width + 'px"' : '') + '>'
@@ -106,7 +140,7 @@ var PipelineTableView = (function () {
       + '</div></td></tr>';
   }
 
-  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml };
+  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -328,9 +362,10 @@ if (typeof module !== 'undefined' && module.exports) {
       + '<div class="qs-field"><span class="qs-field-label">Type of Bid</span><span class="qs-field-val">' + esc(b.bidType) + '</span></div>'
       + '<div class="qs-field"><span class="qs-field-label">Type of Contract</span><span class="qs-field-val">' + esc(b.typeOfContract) + '</span></div>'
       + '<div class="qs-field"><span class="qs-field-label">Created</span><span class="qs-field-val">' + esc(b.created) + '</span></div>'
-      + '</div></div></div>'
+      + '</div></div>'
+      + '<div class="qs-section" id="qs-comments" data-testid="qs-comments"></div>'
+      + '</div>'
       + '<div class="qs-foot">'
-      + '<div class="qs-confirm" id="qs-confirm" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Comment posted</div>'
       + '<div class="qs-comment">'
       + '<textarea class="qs-comment-input" id="comment_rfq" rows="1" placeholder="Post a comment… use @ to mention"></textarea>'
       + '<button class="qs-send" id="qs-send" disabled aria-label="Post comment"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>'
@@ -339,6 +374,10 @@ if (typeof module !== 'undefined' && module.exports) {
     $('#qs-scrim').hidden = false;
     $('#qs-close').addEventListener('click', closeModal);
     loadModalDocs(b.id);
+    loadModalComments(b.id);
+    $('#qs-comments').addEventListener('click', function (e) {
+      if (e.target.closest('.qs-cm-retry')) loadModalComments(b.id);
+    });
 
     var ta = $('#comment_rfq'), send = $('#qs-send');
     ta.addEventListener('input', function () { send.disabled = !ta.value.trim(); });
@@ -382,6 +421,45 @@ if (typeof module !== 'undefined' && module.exports) {
       .catch(function () { if (st.openId === id) host.innerHTML = ''; });
   }
 
+  // The popup's comment thread, oldest first, opened scrolled to the newest. `smooth` glides to
+  // the bottom after a post. Guarded by st.openId like loadModalDocs.
+  function loadModalComments(id, smooth) {
+    var host = document.getElementById('qs-comments');
+    if (!host) return;
+    var hadThread = !!host.querySelector('.qs-thread');
+    if (!hadThread) host.innerHTML = V.commentsSectionHtml('loading');
+    fetch(CFG.commentsUrl + id, { credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (res) { if (!r.ok || !res || !Array.isArray(res.comments)) throw new Error('bad response'); return res.comments; }); })
+      .then(function (comments) {
+        if (st.openId !== id) return; // modal changed/closed while loading
+        host.innerHTML = V.commentsSectionHtml('ready', comments);
+        setRowCommentCount(id, comments.length);
+        var list = host.querySelector('.qs-thread');
+        if (!list) return;
+        var wrap = list.parentNode;
+        var syncShade = function () { wrap.classList.toggle('has-above', list.scrollTop > 2); };
+        list.addEventListener('scroll', syncShade, { passive: true });
+        if (smooth && list.scrollTo) {
+          list.scrollTop = Math.max(0, list.scrollHeight - list.clientHeight - 200);
+          list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+        } else {
+          list.scrollTop = list.scrollHeight;
+        }
+        syncShade();
+      })
+      .catch(function () { if (st.openId === id) host.innerHTML = V.commentsSectionHtml('error'); });
+  }
+
+  // Keep the row's 💬 badge (and the cached row) in step with the thread, without a table reload.
+  function setRowCommentCount(id, count) {
+    st.rows.forEach(function (r) { if (r.id === id) r.commentCount = count; });
+    var cell = document.querySelector('#pt-tbody tr[data-row="' + id + '"] .pt-id-cell');
+    if (!cell) return;
+    var old = cell.querySelector('.pt-cmt-badge');
+    if (old) old.remove();
+    cell.insertAdjacentHTML('beforeend', V.commentBadgeHtml(id, count));
+  }
+
   function postComment(id, ta, send) {
     var text = ta.value.trim();
     if (!text) return;
@@ -393,10 +471,11 @@ if (typeof module !== 'undefined' && module.exports) {
     body.append('place', 'quote');
     // Reuses the exact quote-page comment endpoint: same validation, @mention parsing,
     // recipient logic and notifications. It redirects on success; we ignore the response.
+    // The new comment appearing in the reloaded thread is the confirmation.
     fetch(CFG.commentUrl, { method: 'POST', credentials: 'same-origin', body: body })
       .then(function () {
         ta.value = '';
-        var c = $('#qs-confirm'); if (c) { c.hidden = false; setTimeout(function () { if (c) c.hidden = true; }, 2600); }
+        if (st.openId === id) loadModalComments(id, true);
       })
       .catch(function () {})
       .finally(function () { send.disabled = true; });

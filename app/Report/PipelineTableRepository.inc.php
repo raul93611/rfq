@@ -54,12 +54,13 @@ class PipelineTableRepository {
 
     $offset = $page * self::PAGE_SIZE;
     $rowsSql = "SELECT id, email_code, canal, type_of_bid, type_of_contract, name, designated_username, value, bucket, created_at, internal_due_date, end_date, fecha_submitted,
-             qa, qa_deadline, resumes, site_visit, letter_of_intent, submission_method
+             qa, qa_deadline, resumes, site_visit, letter_of_intent, submission_method, comment_count
       FROM (
         SELECT rfq.id, rfq.email_code, rfq.canal, rfq.type_of_bid, rfq.type_of_contract, rfq.name, rfq.created_at,
                rfq.internal_due_date, rfq.end_date, " . self::END_DATE_EXPR . " AS end_dt, rfq.fecha_submitted,
                rfq.qa, rfq.qa_deadline, rfq.resumes, rfq.site_visit, rfq.letter_of_intent, rfq.submission_method,
                u.nombre_usuario AS designated_username,
+               (SELECT COUNT(*) FROM comments c WHERE c.id_rfq = rfq.id) AS comment_count,
                " . PipelineMetricsRepository::VALUE_EXPR . " AS value,
                " . PipelineMetricsRepository::STATUS_CASE . " AS bucket
         FROM rfq" . PipelineMetricsRepository::SERVICES_JOIN . "
@@ -102,6 +103,7 @@ class PipelineTableRepository {
         'siteVisit'        => Rfq::yesNoLabel($r['site_visit']),
         'letterOfIntent'   => $r['letter_of_intent'],   // whitelisted on write
         'submissionMethod' => $r['submission_method'],
+        'commentCount'     => (int)$r['comment_count'],
       ];
     }, $rows);
 
