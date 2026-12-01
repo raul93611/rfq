@@ -2,7 +2,7 @@
 
 Type of Bid and Designated User filters in the Pipeline Table view only allow one value; they should be checkbox multi-selects like Status.
 
-**Status:** planned
+**Status:** fixed
 
 ## Steps to reproduce
 1. Go to Reports → Bid Pipeline Metrics → **Table**.
