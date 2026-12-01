@@ -148,6 +148,45 @@ test.describe('Pipeline popup comments', () => {
     await query('DELETE FROM comments WHERE id_rfq = ?', [qNone]);
   });
 
+  // fix: @mention menu cut off at the bottom of the popup, and scrolling moved it / the page behind.
+  test('@mention menu opens above the comment box, fully on screen', async ({ page }) => {
+    const row = await showQuote(page, qMany);
+    await row.locator('.pt-idlink').click();
+    await expect(page.locator('#qs-comments .qs-cm')).toHaveCount(9);
+    await page.locator('#comment_rfq').pressSequentially('@');
+    const pop = page.locator('.cm-mention-pop');
+    await expect(pop).toBeVisible();
+    const ta = await page.locator('#comment_rfq').boundingBox();
+    const box = await pop.boundingBox();
+    const vh = page.viewportSize().height;
+    expect(box.y + box.height).toBeLessThanOrEqual(ta.y);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(vh);
+  });
+
+  test('scrolling with the popup open moves neither the page behind nor the @mention menu', async ({ page }) => {
+    const row = await showQuote(page, qMany);
+    await row.locator('.pt-idlink').click();
+    await expect(page.locator('#qs-comments .qs-cm')).toHaveCount(9);
+    await page.locator('#comment_rfq').pressSequentially('@');
+    const pop = page.locator('.cm-mention-pop');
+    await expect(pop).toBeVisible();
+    const before = { y: await page.evaluate(() => window.scrollY), box: await pop.boundingBox() };
+    await page.mouse.move(40, 400);              // over the scrim, outside the modal
+    await page.mouse.wheel(0, 600);
+    const head = await page.locator('.qs-head').boundingBox();   // over the modal itself
+    await page.mouse.move(head.x + 20, head.y + head.height / 2);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before.y);
+    const after = await pop.boundingBox();
+    expect(Math.round(after.y)).toBe(Math.round(before.box.y));
+    // closing restores page scrolling
+    await page.keyboard.press('Escape'); // closes the mention menu
+    await page.keyboard.press('Escape'); // closes the popup
+    await expect(page.locator('html')).not.toHaveClass(/qs-open/);
+  });
+
   test('get_quote_comments without a session returns 401 and no comment data', async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const res = await ctx.request.get(COMMENTS + qMany);
