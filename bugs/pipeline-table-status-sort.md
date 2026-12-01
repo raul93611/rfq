@@ -2,7 +2,7 @@
 
 The Status column in the Bid Pipeline Metrics table view cannot be sorted; it needs ASC/DESC sorting like the date headers.
 
-**Status:** planned
+**Status:** fixed
 
 ## Steps to Reproduce
 

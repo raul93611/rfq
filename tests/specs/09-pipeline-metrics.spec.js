@@ -233,7 +233,7 @@ test.describe('Bid Pipeline Metrics — Table view', () => {
   }
 
   test('clicking a date header cycles server-side sort asc -> desc -> default and back to page 1', async ({ page }) => {
-    for (const key of ['internalDueDate', 'endDate']) {
+    for (const key of ['internalDueDate', 'endDate', 'status']) {
       const th = page.locator(`[data-testid="pt-sort-${key}"]`);
       let q = await clickSort(page, key);
       expect([q.get('sort'), q.get('dir'), q.get('page')]).toEqual([key, 'asc', '0']);
@@ -256,6 +256,21 @@ test.describe('Bid Pipeline Metrics — Table view', () => {
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
     await clickSort(page, 'endDate');
     const desc = await dates();
+    expect(desc).toEqual([...desc].sort((a, b) => b - a));
+  });
+
+  // bug: pipeline-table-status-sort.md — ascending = pipeline order (PM_STATUSES), descending = reverse.
+  test('Status sort orders rows by pipeline order, then reversed', async ({ page }) => {
+    const order = await page.evaluate(() => window.PM_STATUSES.map((s) => s.label));
+    const idx = async () => (await page.locator('#pt-tbody tr td:nth-child(6)').allTextContents())
+      .map((t) => order.indexOf(t.trim()));
+    await clickSort(page, 'status');
+    const asc = await idx();
+    expect(asc.length).toBeGreaterThan(1);
+    expect(asc).not.toContain(-1);
+    expect(asc).toEqual([...asc].sort((a, b) => a - b));
+    await clickSort(page, 'status');
+    const desc = await idx();
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
   });
 

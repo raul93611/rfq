@@ -33,6 +33,7 @@ class PipelineTableRepository {
   const SORT_COLUMNS = [
     'internalDueDate' => 't.internal_due_date',
     'endDate'         => 't.end_dt',
+    'status'          => 't.bucket',   // ordered by pipeline order (STATUSES), see orderBy()
   ];
 
   /**
@@ -112,8 +113,14 @@ class PipelineTableRepository {
    * so paging is stable. Unknown/empty column = the default newest-quote-first order.
    */
   private static function orderBy(array $sort) {
-    $expr = self::SORT_COLUMNS[$sort['col'] ?? ''] ?? null;
+    $col = $sort['col'] ?? '';
+    $expr = self::SORT_COLUMNS[$col] ?? null;
     if ($expr === null) return 'id DESC';
+    if ($col === 'status') {
+      // Pipeline order, built from STATUSES so it can't drift. Keys are constants, not input.
+      $keys = array_map(fn($s) => "'" . $s['key'] . "'", PipelineMetricsRepository::STATUSES);
+      $expr = "FIELD($expr, " . implode(',', $keys) . ")";
+    }
     $dir = strtolower((string)($sort['dir'] ?? '')) === 'desc' ? 'DESC' : 'ASC';
     return "$expr IS NULL, $expr $dir, id DESC";
   }

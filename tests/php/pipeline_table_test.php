@@ -260,6 +260,47 @@ try {
   $p1 = PipelineTableRepository::getPage($c, $y97, $noF, 1, ['col' => 'internalDueDate', 'dir' => 'asc']);
   check('sort applies across pages: blanks land at the end of the last page', $sBlank, end($p1['rows'])['id'] ?? null);
 
+  // --- Sort by Status (bugs/pipeline-table-status-sort.md) ---
+  // Own cohort (2096). One quote per bucket, inserted in a scrambled order, plus a second 'bid'
+  // row so the id DESC tie-break is exercised.
+  $y96 = ['mode' => 'year', 'year' => 2096];
+  $at96 = ['created_at' => '2096-05-01 10:00:00'];
+  $stIds = [];
+  $stIds['award']              = $mkRfq($at96 + ['completado' => 1, 'award' => 1]);
+  $stIds['tbd']                = $mkRfq($at96);
+  $stIds['not_submitted']      = $mkRfq($at96 + ['comments' => 'Not submitted']);
+  $stIds['bid']                = $mkRfq($at96 + ['completado' => 1]);
+  $stIds['submitted_ss']       = $mkRfq($at96 + ['completado' => 1, 'status' => 1, 'sources_sought' => 1]);
+  $stIds['no_bid']             = $mkRfq($at96 + ['comments' => 'No Bid']);
+  $stIds['cancelled']          = $mkRfq($at96 + ['comments' => 'Cancelled']);
+  $stIds['submitted']          = $mkRfq($at96 + ['completado' => 1, 'status' => 1]);
+  $stIds['no_award_technical'] = $mkRfq($at96 + ['completado' => 1, 'status' => 1, 'comments' => 'No Award - Technical']);
+  $stIds['working_on_it']      = $mkRfq($at96 + ['comments' => 'Working on it']);
+  $stIds['no_award_pricing']   = $mkRfq($at96 + ['completado' => 1, 'status' => 1, 'comments' => 'No Award - Pricing']);
+  $bid2                        = $mkRfq($at96 + ['completado' => 1]);
+
+  $statusOrder = array_column(PipelineMetricsRepository::STATUSES, 'key');
+  $stRows = function ($dir) use ($c, $y96, $noF) {
+    return PipelineTableRepository::getPage($c, $y96, $noF, 0, ['col' => 'status', 'dir' => $dir])['rows'];
+  };
+  $idx = fn($rows) => array_map(fn($r) => array_search($r['status'], $statusOrder, true), $rows);
+
+  $asc = $stRows('asc');
+  $ascIdx = $idx($asc);
+  $sortedAsc = $ascIdx; sort($sortedAsc);
+  check('status asc: bucket index in STATUSES is non-decreasing', $sortedAsc, $ascIdx);
+  check('status asc: starts with TBD, ends with Not Submitted', ['tbd', 'not_submitted'], [$asc[0]['status'] ?? null, end($asc)['status'] ?? null]);
+  check('status asc: ties within a status break by id DESC', [$bid2, $stIds['bid']],
+    array_values(array_column(array_filter($asc, fn($r) => $r['status'] === 'bid'), 'id')));
+
+  $desc = $stRows('desc');
+  $descIdx = $idx($desc);
+  $sortedDesc = $descIdx; rsort($sortedDesc);
+  check('status desc: bucket index in STATUSES is non-increasing', $sortedDesc, $descIdx);
+  check('status desc: ties within a status still break by id DESC', [$bid2, $stIds['bid']],
+    array_values(array_column(array_filter($desc, fn($r) => $r['status'] === 'bid'), 'id')));
+  check('status is a whitelisted sort column', true, array_key_exists('status', PipelineTableRepository::SORT_COLUMNS));
+
 } finally {
   $c->rollBack();
   Conexion::cerrar_conexion();
