@@ -296,9 +296,6 @@ if (typeof module !== 'undefined' && module.exports) {
       trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
     trigger.addEventListener('click', function () { setOpen(menu.hidden); });
-    document.addEventListener('mousedown', function (e) {
-      if (!menu.hidden && !host.contains(e.target)) setOpen(false);
-    });
     $('.pt-ms-clear', host).addEventListener('click', function () { st.filters[cfg.key] = []; sync(); onFilterChange(); });
     $$('.pt-ms-opt', menu).forEach(function (opt) {
       opt.addEventListener('click', function () {
@@ -319,7 +316,7 @@ if (typeof module !== 'undefined' && module.exports) {
       $('.pt-ms-head', host).textContent = V.msHead(sel, cfg.headAll);
       $('.pt-ms-summary', host).innerHTML = cfg.summarize(sel);
     }
-    return { sync: sync };
+    return { host: host, menu: menu, setOpen: setOpen, sync: sync };
   }
 
   function buildMultiSelects() {
@@ -328,7 +325,7 @@ if (typeof module !== 'undefined' && module.exports) {
     multiSelects = [
       buildMultiSelect({
         host: $('#pt-status-ms'), key: 'statuses', headAll: 'All statuses match',
-        options: STATUSES.map(function (s) { return { key: s.key, label: s.label, color: s.color }; }),
+        options: STATUSES,
         summarize: function (sel) {
           if (sel.length === 0) return '<span class="pt-ms-placeholder">Any status</span>';
           if (sel.length <= 2) return '<span class="pt-ms-pills">' + sel.map(statusPill).join('') + '</span>';
@@ -346,6 +343,13 @@ if (typeof module !== 'undefined' && module.exports) {
         summarize: function (sel) { return V.msTextSummary(sel.map(function (k) { return userName[k] || k; }), 'Any user'); }
       })
     ].filter(Boolean);
+  }
+
+  // One outside-click listener closes whichever multi-select menu is open.
+  function closeMultiSelectsOutside(e) {
+    multiSelects.forEach(function (m) {
+      if (!m.menu.hidden && !m.host.contains(e.target)) m.setOpen(false);
+    });
   }
 
   function syncMultiSelects() { multiSelects.forEach(function (m) { m.sync(); }); }
@@ -576,6 +580,7 @@ if (typeof module !== 'undefined' && module.exports) {
     st.ready = true;
     buildMultiSelects();
     syncMultiSelects();
+    document.addEventListener('mousedown', closeMultiSelectsOutside);
     wireFilters();
     wireTable();
   }
