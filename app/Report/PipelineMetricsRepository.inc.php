@@ -403,7 +403,7 @@ class PipelineMetricsRepository {
   }
 
   /** Builds a parameterised IN (...) list, appending binds to $params; returns the placeholder CSV. */
-  private static function inClause(array $values, $prefix, array &$params) {
+  public static function inClause(array $values, $prefix, array &$params) {
     $ph = [];
     foreach (array_values($values) as $i => $v) {
       $name = ":{$prefix}{$i}";

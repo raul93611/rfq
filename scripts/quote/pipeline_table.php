@@ -2,7 +2,7 @@
 /**
  * JSON: one page of the Bid Pipeline Metrics "Table" view.
  * Params (GET): period (mode=year|quarter|month|custom, year, quarter, month, from, to),
- *   page, and filters: quoteId, channel, emailCode, statuses[], bidType, contractType, user,
+ *   page, and filters: quoteId, channel, emailCode, statuses[], bidTypes[], contractType, users[],
  *   dueDate, endDateFrom, endDateTo, submittedFrom, submittedTo, description, letterOfIntent,
  *   submissionMethod; sort (internalDueDate|endDate, else default order) + dir (asc|desc).
  * Each row carries everything the Quote Summary modal needs (name, value, docs, context).
@@ -47,9 +47,9 @@ $filters = [
   'channel'       => trim((string)($_GET['channel'] ?? '')),
   'emailCode'     => trim((string)($_GET['emailCode'] ?? '')),
   'statuses'      => $statuses,
-  'bidType'       => trim((string)($_GET['bidType'] ?? '')),
+  'bidTypes'      => (array)($_GET['bidTypes'] ?? []),   // cleaned (trimmed, non-empty) in the repository
   'contractType'  => trim((string)($_GET['contractType'] ?? '')),
-  'user'          => trim((string)($_GET['user'] ?? '')),
+  'users'         => (array)($_GET['users'] ?? []),      // cleaned (positive ints) in the repository
   'dueDate'       => $dueDate,
   'endDateFrom'   => $endDateFrom,
   'endDateTo'     => $endDateTo,

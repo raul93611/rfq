@@ -63,7 +63,7 @@ try {
   $qWoi       = $mkRfq(['completado' => 0, 'comments' => 'Working on it']); // 'working_on_it' (feature: pipeline-working-on-it-status.md)
 
   $year = ['mode' => 'year', 'year' => 2099];
-  $noF  = ['quoteId' => '', 'channel' => '', 'emailCode' => '', 'statuses' => [], 'bidType' => '', 'user' => ''];
+  $noF  = ['quoteId' => '', 'channel' => '', 'emailCode' => '', 'statuses' => [], 'bidTypes' => [], 'users' => []];
 
   $all = PipelineTableRepository::getPage($c, $year, $noF, 0);
   check('table: 4 quotes in 2099', 4, $all['total']);
@@ -84,7 +84,7 @@ try {
   check('status filter working_on_it -> the right row', $qWoi, $woiOnly['rows'][0]['id'] ?? null);
 
   // designated-user filter (qAward is assigned to userB)
-  $userFilter = PipelineTableRepository::getPage($c, $year, array_merge($noF, ['user' => $userB]), 0);
+  $userFilter = PipelineTableRepository::getPage($c, $year, array_merge($noF, ['users' => [$userB]]), 0);
   check('designated-user filter -> 1', 1, $userFilter['total']);
 
   // custom range covering June 2099
@@ -212,7 +212,7 @@ try {
   check('row with no type_of_contract shows Uncategorized', 'Uncategorized', $byIdCtAll[$ctNone]['typeOfContract'] ?? null);
 
   // AND-combines with another filter (bidType + contractType together narrows further)
-  $ctAndBid = PipelineTableRepository::getPage($c, $year, array_merge($noF, ['contractType' => 'RFQ - VAR', 'bidType' => 'IT']), 0);
+  $ctAndBid = PipelineTableRepository::getPage($c, $year, array_merge($noF, ['contractType' => 'RFQ - VAR', 'bidTypes' => ['IT']]), 0);
   check('contractType + bidType AND-combine -> still just the one matching row', 1, $ctAndBid['total']);
 
   // --- Sort by Internal Due Date / End Date (bugs/pipeline-table-due-date-sort.md) ---
@@ -300,6 +300,25 @@ try {
   check('status desc: ties within a status still break by id DESC', [$bid2, $stIds['bid']],
     array_values(array_column(array_filter($desc, fn($r) => $r['status'] === 'bid'), 'id')));
   check('status is a whitelisted sort column', true, array_key_exists('status', PipelineTableRepository::SORT_COLUMNS));
+
+  // --- Multi-select Type of Bid / Designated User (bugs/pipeline-multiselect-filters.md) ---
+  $y93 = ['mode' => 'year', 'year' => 2093];
+  $at93 = ['created_at' => '2093-05-01 10:00:00'];
+  $mIt    = $mkRfq($at93 + ['type_of_bid' => 'IT', 'usuario_designado' => $userA]);
+  $mSvc   = $mkRfq($at93 + ['type_of_bid' => 'Services', 'usuario_designado' => $userB, 'type_of_contract' => 'RFQ - VAR']);
+  $mOther = $mkRfq($at93 + ['type_of_bid' => 'Construction', 'usuario_designado' => 1]);
+  $mIds = function ($f) use ($c, $y93, $noF) {
+    $ids = array_column(PipelineTableRepository::getPage($c, $y93, array_merge($noF, $f), 0)['rows'], 'id');
+    sort($ids); return $ids;
+  };
+  check('two bid types -> union of both', [$mIt, $mSvc], $mIds(['bidTypes' => ['IT', 'Services']]));
+  check('one bid type in the array -> just that row', [$mOther], $mIds(['bidTypes' => ['Construction']]));
+  check('two users -> union of both', [$mIt, $mSvc], $mIds(['users' => [$userA, $userB]]));
+  check('bid types AND contractType -> only the row matching both', [$mSvc], $mIds(['bidTypes' => ['IT', 'Services'], 'contractType' => 'RFQ - VAR']));
+  check('bid types AND users -> intersection', [$mSvc], $mIds(['bidTypes' => ['IT', 'Services'], 'users' => [$userB, 1]]));
+  check('invalid/blank user ids are ignored', [$mIt], $mIds(['users' => ['', 'abc', 0, -3, (string)$userA]]));
+  check('only invalid user ids -> no user filter', [$mIt, $mSvc, $mOther], $mIds(['users' => ['', 'x']]));
+  check('blank bid types are ignored', [$mIt], $mIds(['bidTypes' => ['', '  ', 'IT']]));
 
 } finally {
   $c->rollBack();

@@ -11,7 +11,7 @@ var PipelineTableView = (function () {
   'use strict';
 
   function EMPTY_FILTERS() {
-    return { quoteId: '', description: '', channel: '', emailCode: '', statuses: [], bidType: '', contractType: '', user: '', dueDate: '', endDateFrom: '', endDateTo: '', submittedFrom: '', submittedTo: '', letterOfIntent: '', submissionMethod: '' };
+    return { quoteId: '', description: '', channel: '', emailCode: '', statuses: [], bidTypes: [], contractType: '', users: [], dueDate: '', endDateFrom: '', endDateTo: '', submittedFrom: '', submittedTo: '', letterOfIntent: '', submissionMethod: '' };
   }
 
   function esc(s) {
@@ -31,9 +31,9 @@ var PipelineTableView = (function () {
     if (f.channel) n++;
     if (f.emailCode.trim()) n++;
     if (f.statuses.length) n++;
-    if (f.bidType) n++;
+    if (f.bidTypes.length) n++;
     if (f.contractType) n++;
-    if (f.user) n++;
+    if (f.users.length) n++;
     if (f.dueDate) n++;
     if (f.endDateFrom || f.endDateTo) n++;
     if (f.submittedFrom || f.submittedTo) n++;
@@ -59,9 +59,7 @@ var PipelineTableView = (function () {
     if (f.description.trim()) q.push('description=' + encodeURIComponent(f.description.trim()));
     if (f.channel) q.push('channel=' + encodeURIComponent(f.channel));
     if (f.emailCode.trim()) q.push('emailCode=' + encodeURIComponent(f.emailCode.trim()));
-    if (f.bidType) q.push('bidType=' + encodeURIComponent(f.bidType));
     if (f.contractType) q.push('contractType=' + encodeURIComponent(f.contractType));
-    if (f.user) q.push('user=' + encodeURIComponent(f.user));
     if (f.dueDate) q.push('dueDate=' + encodeURIComponent(f.dueDate));
     if (f.endDateFrom) q.push('endDateFrom=' + encodeURIComponent(f.endDateFrom));
     if (f.endDateTo) q.push('endDateTo=' + encodeURIComponent(f.endDateTo));
@@ -70,7 +68,22 @@ var PipelineTableView = (function () {
     if (f.letterOfIntent) q.push('letterOfIntent=' + encodeURIComponent(f.letterOfIntent));
     if (f.submissionMethod) q.push('submissionMethod=' + encodeURIComponent(f.submissionMethod));
     f.statuses.forEach(function (k) { q.push('statuses[]=' + encodeURIComponent(k)); });
+    f.bidTypes.forEach(function (k) { q.push('bidTypes[]=' + encodeURIComponent(k)); });
+    f.users.forEach(function (k) { q.push('users[]=' + encodeURIComponent(k)); });
     return q.join('&');
+  }
+
+  /** Multi-select menu header: "All … match" when nothing is picked, else "N selected". */
+  function msHead(sel, allText) {
+    return sel.length === 0 ? allText : (sel.length + ' selected');
+  }
+
+  /** Plain-text trigger summary (Type of Bid, Users): "A, B" up to two, "A +N more" beyond. */
+  function msTextSummary(labels, placeholder) {
+    if (labels.length === 0) return '<span class="pt-ms-placeholder">' + esc(placeholder) + '</span>';
+    var all = esc(labels.join(', '));
+    if (labels.length <= 2) return '<span class="pt-ms-text" title="' + all + '">' + all + '</span>';
+    return '<span class="pt-ms-text" title="' + all + '">' + esc(labels[0]) + '</span><span class="pt-ms-more">+' + (labels.length - 1) + ' more</span>';
   }
 
   /** One <tr>. `pill` is the status pill markup (built from the page's status palette). */
@@ -140,7 +153,7 @@ var PipelineTableView = (function () {
       + '</div></td></tr>';
   }
 
-  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml };
+  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -248,61 +261,98 @@ if (typeof module !== 'undefined' && module.exports) {
     $('#pt-clear').disabled = n === 0;
   }
 
-  /* ---------- status multi-select ---------- */
-  function buildStatusMs() {
-    var host = $('#pt-status-ms');
-    if (!host || host.dataset.built) return;
-    host.dataset.built = '1';
+  /* ---------- checkbox multi-selects (Status, Type of Bid, Designated User) ---------- */
+  var CHECK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  var multiSelects = [];
+
+  /**
+   * Builds one checkbox multi-select into `cfg.host`, bound to the array st.filters[cfg.key].
+   * Everything is scoped to the host (no global ids). cfg: { host, key, options:[{key,label,color?}],
+   * headAll, summarize(selectedKeys) -> trigger HTML }. Returns { sync }.
+   */
+  function buildMultiSelect(cfg) {
+    var host = cfg.host;
+    if (!host) return null;
     host.innerHTML =
-      '<button type="button" class="pt-input pt-ms-trigger" id="pt-ms-trigger">'
-      + '<span class="pt-ms-summary" id="pt-ms-summary"><span class="pt-ms-placeholder">Any status</span></span>'
+      '<button type="button" class="pt-input pt-ms-trigger" aria-haspopup="true" aria-expanded="false">'
+      + '<span class="pt-ms-summary"></span>'
       + '<svg class="pt-ms-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
       + '</button>'
-      + '<div class="pt-ms-menu" id="pt-ms-menu" hidden>'
-      + '<div class="pt-ms-menu-head"><span id="pt-ms-head">All statuses match</span><button type="button" class="pt-ms-clear" id="pt-ms-clear">Clear</button></div>'
+      + '<div class="pt-ms-menu" hidden>'
+      + '<div class="pt-ms-menu-head"><span class="pt-ms-head"></span><button type="button" class="pt-ms-clear">Clear</button></div>'
       + '<div class="pt-ms-list">'
-      + STATUSES.map(function (s) {
-          return '<button type="button" class="pt-ms-opt" data-key="' + s.key + '">'
+      + cfg.options.map(function (o) {
+          return '<button type="button" class="pt-ms-opt" data-key="' + esc(o.key) + '">'
             + '<span class="pt-ms-check"></span>'
-            + '<span class="pt-ms-dot" style="background:' + s.color + '"></span>'
-            + '<span class="pt-ms-label">' + esc(s.label) + '</span></button>';
+            + (o.color ? '<span class="pt-ms-dot" style="background:' + o.color + '"></span>' : '')
+            + '<span class="pt-ms-label">' + esc(o.label) + '</span></button>';
         }).join('')
       + '</div></div>';
 
-    var trigger = $('#pt-ms-trigger'), menu = $('#pt-ms-menu');
-    trigger.addEventListener('click', function () {
-      var open = menu.hidden;
+    var trigger = $('.pt-ms-trigger', host), menu = $('.pt-ms-menu', host);
+    function setOpen(open) {
       menu.hidden = !open;
       trigger.classList.toggle('is-open', open);
-    });
-    document.addEventListener('mousedown', function (e) {
-      if (!menu.hidden && !host.contains(e.target)) { menu.hidden = true; trigger.classList.remove('is-open'); }
-    });
-    $('#pt-ms-clear').addEventListener('click', function () { st.filters.statuses = []; syncStatusMs(); onFilterChange(); });
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    trigger.addEventListener('click', function () { setOpen(menu.hidden); });
+    $('.pt-ms-clear', host).addEventListener('click', function () { st.filters[cfg.key] = []; sync(); onFilterChange(); });
     $$('.pt-ms-opt', menu).forEach(function (opt) {
       opt.addEventListener('click', function () {
-        var k = opt.dataset.key, arr = st.filters.statuses, i = arr.indexOf(k);
+        var k = opt.dataset.key, arr = st.filters[cfg.key], i = arr.indexOf(k);
         if (i >= 0) arr.splice(i, 1); else arr.push(k);
-        syncStatusMs(); onFilterChange();
+        sync(); onFilterChange();
       });
+    });
+
+    function sync() {
+      var sel = st.filters[cfg.key];
+      $$('.pt-ms-opt', menu).forEach(function (opt) {
+        var on = sel.indexOf(opt.dataset.key) >= 0, check = opt.querySelector('.pt-ms-check');
+        opt.classList.toggle('is-on', on);
+        check.classList.toggle('is-on', on);
+        check.innerHTML = on ? CHECK_SVG : '';
+      });
+      $('.pt-ms-head', host).textContent = V.msHead(sel, cfg.headAll);
+      $('.pt-ms-summary', host).innerHTML = cfg.summarize(sel);
+    }
+    return { host: host, menu: menu, setOpen: setOpen, sync: sync };
+  }
+
+  function buildMultiSelects() {
+    var userName = {};
+    (window.PM_USERS || []).forEach(function (u) { userName[String(u.id)] = u.name; });
+    multiSelects = [
+      buildMultiSelect({
+        host: $('#pt-status-ms'), key: 'statuses', headAll: 'All statuses match',
+        options: STATUSES,
+        summarize: function (sel) {
+          if (sel.length === 0) return '<span class="pt-ms-placeholder">Any status</span>';
+          if (sel.length <= 2) return '<span class="pt-ms-pills">' + sel.map(statusPill).join('') + '</span>';
+          return '<span class="pt-ms-pills">' + statusPill(sel[0]) + '<span class="pt-ms-more">+' + (sel.length - 1) + ' more</span></span>';
+        }
+      }),
+      buildMultiSelect({
+        host: $('#pt-bidtype-ms'), key: 'bidTypes', headAll: 'All types match',
+        options: (window.PM_BID_TYPES || []).map(function (t) { return { key: t, label: t }; }),
+        summarize: function (sel) { return V.msTextSummary(sel, 'Any type'); }
+      }),
+      buildMultiSelect({
+        host: $('#pt-user-ms'), key: 'users', headAll: 'All users match',
+        options: (window.PM_USERS || []).map(function (u) { return { key: String(u.id), label: u.name }; }),
+        summarize: function (sel) { return V.msTextSummary(sel.map(function (k) { return userName[k] || k; }), 'Any user'); }
+      })
+    ].filter(Boolean);
+  }
+
+  // One outside-click listener closes whichever multi-select menu is open.
+  function closeMultiSelectsOutside(e) {
+    multiSelects.forEach(function (m) {
+      if (!m.menu.hidden && !m.host.contains(e.target)) m.setOpen(false);
     });
   }
 
-  function syncStatusMs() {
-    var sel = st.filters.statuses;
-    $$('.pt-ms-opt', $('#pt-ms-menu')).forEach(function (opt) {
-      var on = sel.indexOf(opt.dataset.key) >= 0;
-      opt.classList.toggle('is-on', on);
-      opt.querySelector('.pt-ms-check').classList.toggle('is-on', on);
-      opt.querySelector('.pt-ms-check').innerHTML = on
-        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '';
-    });
-    $('#pt-ms-head').textContent = sel.length === 0 ? 'All statuses match' : (sel.length + ' selected');
-    var sum = $('#pt-ms-summary');
-    if (sel.length === 0) sum.innerHTML = '<span class="pt-ms-placeholder">Any status</span>';
-    else if (sel.length <= 2) sum.innerHTML = '<span class="pt-ms-pills">' + sel.map(statusPill).join('') + '</span>';
-    else sum.innerHTML = '<span class="pt-ms-pills">' + statusPill(sel[0]) + '<span class="pt-ms-more">+' + (sel.length - 1) + ' more</span></span>';
-  }
+  function syncMultiSelects() { multiSelects.forEach(function (m) { m.sync(); }); }
 
   /* ---------- filter wiring ---------- */
   var debounceTimer = null;
@@ -319,7 +369,7 @@ if (typeof module !== 'undefined' && module.exports) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('input', function () { st.filters[map[id]] = el.value; onFilterChange(); });
     });
-    ['pt-f-channel', 'pt-f-bidType', 'pt-f-contractType', 'pt-f-user', 'pt-f-dueDate', 'pt-f-endDateFrom', 'pt-f-endDateTo', 'pt-f-submittedFrom', 'pt-f-submittedTo', 'pt-f-letterOfIntent', 'pt-f-submissionMethod'].forEach(function (id) {
+    ['pt-f-channel', 'pt-f-contractType', 'pt-f-dueDate', 'pt-f-endDateFrom', 'pt-f-endDateTo', 'pt-f-submittedFrom', 'pt-f-submittedTo', 'pt-f-letterOfIntent', 'pt-f-submissionMethod'].forEach(function (id) {
       var el = document.getElementById(id), key = id.replace('pt-f-', '');
       if (el) el.addEventListener('change', function () { st.filters[key] = el.value; onFilterChange(true); });
     });
@@ -329,7 +379,7 @@ if (typeof module !== 'undefined' && module.exports) {
       Object.keys(st.filters).forEach(function (key) {
         var el = document.getElementById('pt-f-' + key); if (el) el.value = '';
       });
-      syncStatusMs();
+      syncMultiSelects();
       onFilterChange(true);
     });
   }
@@ -528,8 +578,9 @@ if (typeof module !== 'undefined' && module.exports) {
   function ensureReady() {
     if (st.ready) return;
     st.ready = true;
-    buildStatusMs();
-    syncStatusMs();
+    buildMultiSelects();
+    syncMultiSelects();
+    document.addEventListener('mousedown', closeMultiSelectsOutside);
     wireFilters();
     wireTable();
   }

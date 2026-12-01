@@ -195,14 +195,7 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
             </div>
             <div class="pt-field">
               <span class="pt-field-label">Type of Bid</span>
-              <div class="pt-select-wrap">
-                <select class="pt-input pt-select" id="pt-f-bidType">
-                  <option value="">Any type</option>
-                  <?php foreach ($pm_bid_types as $tb): ?>
-                    <option value="<?= htmlspecialchars($tb->get_type_of_bid()); ?>"><?= htmlspecialchars($tb->get_type_of_bid()); ?></option>
-                  <?php endforeach; ?>
-                </select>
-              </div>
+              <div class="pt-ms-wrap" id="pt-bidtype-ms" data-testid="pt-bidtype-ms"><!-- multi-select injected by JS --></div>
             </div>
             <div class="pt-field">
               <span class="pt-field-label">Type of Contract</span>
@@ -218,14 +211,7 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
             </div>
             <div class="pt-field">
               <span class="pt-field-label">Designated User</span>
-              <div class="pt-select-wrap">
-                <select class="pt-input pt-select" id="pt-f-user">
-                  <option value="">Any user</option>
-                  <?php foreach ($pm_users as $u): ?>
-                    <option value="<?= (int)$u['id']; ?>"><?= htmlspecialchars($u['nombre_usuario']); ?></option>
-                  <?php endforeach; ?>
-                </select>
-              </div>
+              <div class="pt-ms-wrap" id="pt-user-ms" data-testid="pt-user-ms"><!-- multi-select injected by JS --></div>
             </div>
             <div class="pt-field pt-field-wide">
               <span class="pt-field-label">Submitted Date</span>
@@ -362,6 +348,8 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
     maxYear: <?= $pm_current_year + 1; ?>
   };
   window.PM_STATUSES = <?= json_encode($pm_statuses); ?>;
+  window.PM_BID_TYPES = <?= json_encode(array_map(function ($tb) { return $tb->get_type_of_bid(); }, $pm_bid_types), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+  window.PM_USERS = <?= json_encode(array_map(function ($u) { return ['id' => (int)$u['id'], 'name' => $u['nombre_usuario']]; }, $pm_users), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 </script>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js"></script>
 <script src="<?= asset_url('js/pipeline_metrics.js'); ?>"></script>

@@ -173,3 +173,45 @@ test('comments section: thread in the given (oldest-first) order with count, aut
   assert.ok(html.includes('<span class="cm-mention">@rsantos</span>'), 'server-rendered html is kept');
   assert.equal((html.match(/<li class="qs-cm"/g) || []).length, 2);
 });
+
+/* ---------- Multi-select Type of Bid / Designated User (bugs/pipeline-multiselect-filters.md) ---------- */
+
+test('Type of Bid and Designated User filters start as empty arrays', () => {
+  const f = V.EMPTY_FILTERS();
+  assert.deepEqual(f.bidTypes, []);
+  assert.deepEqual(f.users, []);
+  assert.ok(!('bidType' in f) && !('user' in f), 'scalar keys are gone');
+});
+
+test('buildQuery emits bidTypes[] and users[] (encoded), one per selected value', () => {
+  const f = Object.assign(V.EMPTY_FILTERS(), { bidTypes: ['IT', 'R&D Services'], users: ['7', '12'] });
+  const q = V.buildQuery({ mode: 'year', year: 2026 }, f, 0);
+  assert.ok(q.includes('bidTypes[]=IT&bidTypes[]=R%26D%20Services'));
+  assert.ok(q.includes('users[]=7&users[]=12'));
+  assert.ok(!/(^|&)bidType=/.test(q) && !/(^|&)user=/.test(q));
+  const empty = V.buildQuery({ mode: 'year', year: 2026 }, V.EMPTY_FILTERS(), 0);
+  assert.ok(!empty.includes('bidTypes') && !empty.includes('users'));
+});
+
+test('countFilters counts each multi-select array once, however many values', () => {
+  const f = V.EMPTY_FILTERS();
+  f.bidTypes = ['IT', 'Services', 'Construction'];
+  assert.equal(V.countFilters(f), 1);
+  f.users = ['1', '2'];
+  assert.equal(V.countFilters(f), 2);
+  f.statuses = ['bid'];
+  assert.equal(V.countFilters(f), 3);
+});
+
+test('text summary: placeholder when empty, "A, B" up to two, "A +N more" beyond', () => {
+  assert.equal(V.msTextSummary([], 'Any type'), '<span class="pt-ms-placeholder">Any type</span>');
+  assert.equal(V.msTextSummary(['IT'], 'Any type'), '<span class="pt-ms-text" title="IT">IT</span>');
+  assert.equal(V.msTextSummary(['IT', 'Services'], 'x'), '<span class="pt-ms-text" title="IT, Services">IT, Services</span>');
+  assert.equal(V.msTextSummary(['IT', 'Services', 'A&B'], 'x'),
+    '<span class="pt-ms-text" title="IT, Services, A&amp;B">IT</span><span class="pt-ms-more">+2 more</span>');
+});
+
+test('multi-select head reads "All … match" when empty and "N selected" otherwise', () => {
+  assert.equal(V.msHead([], 'All types match'), 'All types match');
+  assert.equal(V.msHead(['a', 'b'], 'All types match'), '2 selected');
+});
