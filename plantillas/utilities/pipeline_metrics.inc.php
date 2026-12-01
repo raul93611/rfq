@@ -306,7 +306,7 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
               </colgroup>
               <thead>
                 <tr>
-                  <th class="pt-sticky">Quote ID</th><th>Created</th><th>Description</th><th>Channel</th><th>Code</th><th>Status</th>
+                  <th class="pt-sticky">Quote ID</th><th>Created</th><th>Description</th><th>Channel</th><th>Code</th><th class="pt-th-sort" data-sort="status" data-testid="pt-sort-status" tabindex="0" aria-sort="none" title="Sort by Status">Status<span class="pt-sort-ico" aria-hidden="true"></span></th>
                   <th class="pt-th-wrap pt-th-sort" data-sort="internalDueDate" data-testid="pt-sort-internalDueDate" tabindex="0" aria-sort="none" title="Sort by Internal Due Date">Internal Due Date<span class="pt-sort-ico" aria-hidden="true"></span></th><th class="pt-th-sort" data-sort="endDate" data-testid="pt-sort-endDate" tabindex="0" aria-sort="none" title="Sort by End Date">End Date<span class="pt-sort-ico" aria-hidden="true"></span></th><th>Submitted</th><th class="pt-th-wrap">Type of Bid</th><th class="pt-th-wrap">Type of Contract</th><th>Q&amp;A</th>
                   <th class="pt-th-wrap">Q&amp;A Deadline</th><th>Resumes</th><th class="pt-th-wrap">Letter of Intent</th><th class="pt-th-wrap">Site Visit</th><th class="pt-th-wrap">Submission Method</th><th class="pt-th-wrap">Designated User</th>
                 </tr>
@@ -354,6 +354,7 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
     commentUrl: '<?= GUARDAR_COMMENT; ?>',
     editBase: '<?= EDITAR_COTIZACION; ?>/',
     filesUrl: '<?= QUOTE_SC; ?>get_quote_files/',
+    commentsUrl: '<?= QUOTE_SC; ?>get_quote_comments/',
     docsBase: '<?= DOCS; ?>',
     year: <?= $pm_current_year; ?>,
     month: <?= (int)date('n'); ?>,

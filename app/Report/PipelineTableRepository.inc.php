@@ -33,6 +33,7 @@ class PipelineTableRepository {
   const SORT_COLUMNS = [
     'internalDueDate' => 't.internal_due_date',
     'endDate'         => 't.end_dt',
+    'status'          => 't.bucket',   // ordered by pipeline order (STATUSES), see orderBy()
   ];
 
   /**
@@ -53,7 +54,8 @@ class PipelineTableRepository {
 
     $offset = $page * self::PAGE_SIZE;
     $rowsSql = "SELECT id, email_code, canal, type_of_bid, type_of_contract, name, designated_username, value, bucket, created_at, internal_due_date, end_date, fecha_submitted,
-             qa, qa_deadline, resumes, site_visit, letter_of_intent, submission_method
+             qa, qa_deadline, resumes, site_visit, letter_of_intent, submission_method,
+             (SELECT COUNT(*) FROM comments c WHERE c.id_rfq = t.id) AS comment_count
       FROM (
         SELECT rfq.id, rfq.email_code, rfq.canal, rfq.type_of_bid, rfq.type_of_contract, rfq.name, rfq.created_at,
                rfq.internal_due_date, rfq.end_date, " . self::END_DATE_EXPR . " AS end_dt, rfq.fecha_submitted,
@@ -101,6 +103,7 @@ class PipelineTableRepository {
         'siteVisit'        => Rfq::yesNoLabel($r['site_visit']),
         'letterOfIntent'   => $r['letter_of_intent'],   // whitelisted on write
         'submissionMethod' => $r['submission_method'],
+        'commentCount'     => (int)$r['comment_count'],
       ];
     }, $rows);
 
@@ -112,8 +115,14 @@ class PipelineTableRepository {
    * so paging is stable. Unknown/empty column = the default newest-quote-first order.
    */
   private static function orderBy(array $sort) {
-    $expr = self::SORT_COLUMNS[$sort['col'] ?? ''] ?? null;
+    $col = $sort['col'] ?? '';
+    $expr = self::SORT_COLUMNS[$col] ?? null;
     if ($expr === null) return 'id DESC';
+    if ($col === 'status') {
+      // Pipeline order, built from STATUSES so it can't drift. Keys are constants, not input.
+      $keys = array_map(fn($s) => "'" . $s['key'] . "'", PipelineMetricsRepository::STATUSES);
+      $expr = "FIELD($expr, " . implode(',', $keys) . ")";
+    }
     $dir = strtolower((string)($sort['dir'] ?? '')) === 'desc' ? 'DESC' : 'ASC';
     return "$expr IS NULL, $expr $dir, id DESC";
   }

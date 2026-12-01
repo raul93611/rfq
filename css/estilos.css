@@ -3412,7 +3412,7 @@ input.sq-input[type="date"] { font-size: 12.5px; color: #2c3849; }
 /* 18 tracking columns: scrolls sideways, Quote ID pinned (min-width = sum of the column widths). */
 .pt-table-wrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
 .pt-table { width: 100%; min-width: 2302px; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
-.pt-col-id { width: 96px; } .pt-col-created { width: 112px; } .pt-col-desc { width: 280px; } .pt-col-channel { width: 140px; } .pt-col-email { width: 132px; } .pt-col-status { width: 172px; }
+.pt-col-id { width: 120px; } .pt-col-created { width: 112px; } .pt-col-desc { width: 280px; } .pt-col-channel { width: 140px; } .pt-col-email { width: 132px; } .pt-col-status { width: 172px; }
 .pt-col-duedate { width: 108px; } .pt-col-enddate { width: 150px; } .pt-col-submitted { width: 104px; } .pt-col-type { width: 104px; } .pt-col-contract { width: 150px; } .pt-col-qa { width: 72px; }
 .pt-col-qadl { width: 150px; } .pt-col-resumes { width: 92px; } .pt-col-loi { width: 92px; } .pt-col-site { width: 82px; } .pt-col-method { width: 116px; } .pt-col-user { width: 150px; }
 .pt-sticky { position: sticky; left: 0; z-index: 2; background: white; box-shadow: inset -1px 0 0 var(--line-2); transition: box-shadow .15s; }
@@ -3454,6 +3454,15 @@ input.sq-input[type="date"] { font-size: 12.5px; color: #2c3849; }
 .pt-td-id { font-variant-numeric: tabular-nums; }
 .pt-idlink { border: 0; background: transparent; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--sky-600); cursor: pointer; font-variant-numeric: tabular-nums; }
 .pt-idlink:hover { text-decoration: underline; }
+.pt-id-cell { display: inline-flex; align-items: center; gap: 6px; }
+.pt-cmt-badge {
+  display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 4px;
+  border: 0; border-radius: 5px; background: transparent; cursor: pointer;
+  font: inherit; font-size: 11px; font-weight: 600; color: var(--ink-500); font-variant-numeric: tabular-nums;
+  transition: background .15s, color .15s;
+}
+.pt-cmt-badge:hover { background: var(--sky-50); color: var(--sky-600); }
+.pt-cmt-badge:focus-visible { outline: 2px solid var(--sky); outline-offset: 1px; }
 .pt-th-watch { text-align: center; padding: 0; }
 .pt-th-watch-glyph { color: var(--ink-300); font-size: 13px; line-height: 1; }
 .pt-td-watch { text-align: center; padding: 4px 4px; }
@@ -3531,11 +3540,29 @@ a.qs-title-link:hover .qs-title-num { text-decoration: underline; }
 .qs-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .qs-field-label { font-size: 11px; color: var(--ink-400); font-weight: 600; }
 .qs-field-val { font-size: 13px; font-weight: 600; color: var(--ink-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qs-foot { border-top: 1px solid var(--line-2); padding: 12px 18px 14px; position: relative; }
-.qs-confirm {
-  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 9px; font-size: 12px; font-weight: 700; color: var(--green-600);
-  background: var(--green-50); border: 1px solid color-mix(in srgb, var(--green) 22%, white); padding: 5px 10px; border-radius: 8px; animation: qs-fade .2s ease;
+/* comments thread (features/pipeline-popup-comments.md) — chat order, own scroll area ~5 comments tall */
+.qs-cm-state { min-height: 46px; display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-500); padding: 0 2px; }
+.qs-cm-state.is-error { color: #b91c1c; }
+.qs-cm-retry { border: 0; background: transparent; padding: 0; font: inherit; font-weight: 700; color: var(--sky-600); cursor: pointer; text-decoration: underline; border-radius: 3px; }
+.qs-cm-retry:hover { color: var(--sky); }
+.qs-cm-retry:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.qs-thread-wrap { position: relative; border: 1px solid var(--line-2); border-radius: 10px; background: #fafbfd; }
+.qs-thread-wrap::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 28px; z-index: 1; pointer-events: none;
+  border-radius: 10px 10px 0 0; border-top: 2px solid var(--line);
+  background: linear-gradient(#fafbfd, rgba(250,251,253,0)); opacity: 0; transition: opacity .15s;
 }
+.qs-thread-wrap.has-above::before { opacity: 1; }
+.qs-thread { list-style: none; margin: 0; padding: 4px 12px; max-height: 296px; overflow-y: auto; overscroll-behavior: contain; }
+.qs-cm { padding: 9px 0; border-top: 1px solid var(--line-2); }
+.qs-cm:first-child { border-top: 0; }
+.qs-cm-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.qs-cm-author { font-size: 12.5px; font-weight: 700; color: var(--ink-900); }
+.qs-cm-time { font-size: 11px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
+/* line breaks come from the server's nl2br, so no pre-wrap here (it would double them) */
+.qs-cm-text { font-size: 13px; line-height: 1.45; color: var(--ink-700); overflow-wrap: anywhere; }
+.qs-cm-text .cm-mention { font-size: inherit; }
+.qs-foot { border-top: 1px solid var(--line-2); padding: 12px 18px 14px; position: relative; }
 .qs-comment { display: flex; align-items: center; gap: 8px; }
 .qs-comment-input {
   flex: 1; height: 40px; min-height: 40px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; background: white;

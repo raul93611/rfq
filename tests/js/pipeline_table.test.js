@@ -111,3 +111,65 @@ test('clicking the other date header starts it at asc', () => {
 test('sort is not counted as a filter', () => {
   assert.equal(V.countFilters(V.EMPTY_FILTERS()), 0);
 });
+
+/* ---------- Pipeline Popup Comments (features/pipeline-popup-comments.md) ---------- */
+
+test('row with comments shows a 💬 badge with the count inside the Quote ID cell', () => {
+  const html = V.rowHtml(Object.assign({}, FULL, { commentCount: 7 }), '');
+  const idCell = html.match(/<td class="pt-td-id pt-sticky">([\s\S]*?)<\/td>/)[1];
+  assert.match(idCell, /class="pt-cmt-badge"/);
+  assert.match(idCell, /<svg[^>]*>[\s\S]*<\/svg>7<\/button>/);
+  assert.match(idCell, /data-testid="pt-cmt-badge-1234"/);
+});
+
+test('clicking the badge opens the popup (same data-open as the ID)', () => {
+  const badge = V.commentBadgeHtml(1234, 3);
+  assert.match(badge, /^<button type="button" class="pt-cmt-badge" data-open="1234"/);
+  assert.match(badge, /aria-label="3 comments — open quote"/);
+  assert.match(V.commentBadgeHtml(1234, 1), /aria-label="1 comment — open quote"/);
+});
+
+test('a quote with no comments renders no badge', () => {
+  assert.equal(V.commentBadgeHtml(1234, 0), '');
+  assert.equal(V.commentBadgeHtml(1234, undefined), '');
+  assert.ok(!V.rowHtml(Object.assign({}, FULL, { commentCount: 0 }), '').includes('pt-cmt-badge'));
+});
+
+test('the table still has 18 cells per row with a badge present', () => {
+  const c = cells(V.rowHtml(Object.assign({}, FULL, { commentCount: 4 }), ''));
+  assert.equal(c.length, 18);
+  assert.equal(c[0], '12344', 'ID followed by the count');
+});
+
+test('comments section: loading state', () => {
+  const html = V.commentsSectionHtml('loading', []);
+  assert.match(html, /<div class="qs-section-title">Comments<\/div>/, 'no count while loading');
+  assert.match(html, /Loading comments…/);
+});
+
+test('comments section: empty state stays visible with the prompt', () => {
+  const html = V.commentsSectionHtml('ready', []);
+  assert.match(html, /No comments yet — start the conversation below\./);
+  assert.match(html, /<span class="qs-count"[^>]*>0<\/span>/);
+  assert.ok(!html.includes('qs-thread'));
+});
+
+test('comments section: error state with a Retry link', () => {
+  const html = V.commentsSectionHtml('error', []);
+  assert.match(html, /Couldn't load comments/);
+  assert.match(html, /<button type="button" class="qs-cm-retry" data-testid="qs-cm-retry">Retry<\/button>/);
+});
+
+test('comments section: thread in the given (oldest-first) order with count, author, date and rendered html', () => {
+  const list = [
+    { id: 1, user: 'rsantos', date: '04/02/2095 08:00:00', html: 'first' },
+    { id: 2, user: 'jdoe <b>', date: '04/03/2095 09:15:00', html: 'Line one<br />\nLine two <span class="cm-mention">@rsantos</span>' },
+  ];
+  const html = V.commentsSectionHtml('ready', list);
+  assert.match(html, /<span class="qs-count"[^>]*>2<\/span>/);
+  assert.ok(html.indexOf('first') < html.indexOf('Line one'), 'oldest at the top');
+  assert.ok(html.includes('jdoe &lt;b&gt;'), 'author is escaped');
+  assert.ok(html.includes('<time class="qs-cm-time">04/03/2095 09:15:00</time>'));
+  assert.ok(html.includes('<span class="cm-mention">@rsantos</span>'), 'server-rendered html is kept');
+  assert.equal((html.match(/<li class="qs-cm"/g) || []).length, 2);
+});

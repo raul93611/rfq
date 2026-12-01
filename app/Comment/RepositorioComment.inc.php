@@ -104,6 +104,30 @@ class RepositorioComment{
     <?php
   }
 
+  /**
+   * A quote's comments for the Pipeline popup thread, oldest first:
+   * [['id', 'user', 'date', 'html'], ...]. Usernames come from a JOIN (a deleted user shows as
+   * "Unknown user"); `html` is render_comment_text() output. Throws on DB error.
+   */
+  public static function thread_for_rfq($conexion, $id_rfq) {
+    $sql = 'SELECT c.id, c.comment, c.fecha_comment, u.nombre_usuario
+            FROM comments c
+            LEFT JOIN usuarios u ON u.id = c.id_usuario
+            WHERE c.id_rfq = :id_rfq
+            ORDER BY c.fecha_comment ASC, c.id ASC';
+    $sentencia = $conexion->prepare($sql);
+    $sentencia->bindValue(':id_rfq', (int)$id_rfq, PDO::PARAM_INT);
+    $sentencia->execute();
+    return array_map(function ($r) {
+      return [
+        'id'   => (int)$r['id'],
+        'user' => $r['nombre_usuario'] !== null ? $r['nombre_usuario'] : 'Unknown user',
+        'date' => $r['fecha_comment'] ? self::mysql_datetime_to_english_format($r['fecha_comment']) : '',
+        'html' => self::render_comment_text($r['comment']),
+      ];
+    }, $sentencia->fetchAll(PDO::FETCH_ASSOC));
+  }
+
   public static function render_comment_text($text) {
     $safe = nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8'));
     return preg_replace('/@([A-Za-z0-9_]+)/', '<span class="cm-mention">@$1</span>', $safe);
