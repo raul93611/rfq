@@ -3412,7 +3412,7 @@ input.sq-input[type="date"] { font-size: 12.5px; color: #2c3849; }
 /* 18 tracking columns: scrolls sideways, Quote ID pinned (min-width = sum of the column widths). */
 .pt-table-wrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
 .pt-table { width: 100%; min-width: 2302px; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
-.pt-col-id { width: 96px; } .pt-col-created { width: 112px; } .pt-col-desc { width: 280px; } .pt-col-channel { width: 140px; } .pt-col-email { width: 132px; } .pt-col-status { width: 172px; }
+.pt-col-id { width: 120px; } .pt-col-created { width: 112px; } .pt-col-desc { width: 280px; } .pt-col-channel { width: 140px; } .pt-col-email { width: 132px; } .pt-col-status { width: 172px; }
 .pt-col-duedate { width: 108px; } .pt-col-enddate { width: 150px; } .pt-col-submitted { width: 104px; } .pt-col-type { width: 104px; } .pt-col-contract { width: 150px; } .pt-col-qa { width: 72px; }
 .pt-col-qadl { width: 150px; } .pt-col-resumes { width: 92px; } .pt-col-loi { width: 92px; } .pt-col-site { width: 82px; } .pt-col-method { width: 116px; } .pt-col-user { width: 150px; }
 .pt-sticky { position: sticky; left: 0; z-index: 2; background: white; box-shadow: inset -1px 0 0 var(--line-2); transition: box-shadow .15s; }
