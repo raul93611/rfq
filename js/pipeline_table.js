@@ -452,12 +452,11 @@ if (typeof module !== 'undefined' && module.exports) {
 
   // Keep the row's 💬 badge (and the cached row) in step with the thread, without a table reload.
   function setRowCommentCount(id, count) {
-    st.rows.forEach(function (r) { if (r.id === id) r.commentCount = count; });
-    var cell = document.querySelector('#pt-tbody tr[data-row="' + id + '"] .pt-id-cell');
-    if (!cell) return;
-    var old = cell.querySelector('.pt-cmt-badge');
-    if (old) old.remove();
-    cell.insertAdjacentHTML('beforeend', V.commentBadgeHtml(id, count));
+    var row = st.rows.filter(function (r) { return r.id === id; })[0];
+    var tr = document.querySelector('#pt-tbody tr[data-row="' + id + '"]');
+    if (!row || row.commentCount === count) return;
+    row.commentCount = count;
+    if (tr) tr.outerHTML = V.rowHtml(row, statusPill(row.status));
   }
 
   function postComment(id, ta, send) {

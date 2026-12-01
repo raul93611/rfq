@@ -3561,7 +3561,7 @@ a.qs-title-link:hover .qs-title-num { text-decoration: underline; }
 .qs-cm-time { font-size: 11px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
 /* line breaks come from the server's nl2br, so no pre-wrap here (it would double them) */
 .qs-cm-text { font-size: 13px; line-height: 1.45; color: var(--ink-700); overflow-wrap: anywhere; }
-.qs-cm-text .cm-mention { color: #0e7bb0; background: var(--sky-50); border-radius: 4px; padding: 0 3px; font-size: inherit; }
+.qs-cm-text .cm-mention { font-size: inherit; }
 .qs-foot { border-top: 1px solid var(--line-2); padding: 12px 18px 14px; position: relative; }
 .qs-comment { display: flex; align-items: center; gap: 8px; }
 .qs-comment-input {
