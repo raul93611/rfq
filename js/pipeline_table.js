@@ -372,6 +372,7 @@ if (typeof module !== 'undefined' && module.exports) {
       + '</div></div>';
 
     $('#qs-scrim').hidden = false;
+    document.documentElement.classList.add('qs-open'); // no page scroll behind the popup
     $('#qs-close').addEventListener('click', closeModal);
     loadModalDocs(b.id);
     loadModalComments(b.id);
@@ -392,7 +393,10 @@ if (typeof module !== 'undefined' && module.exports) {
     ta.focus();
   }
 
-  function closeModal() { $('#qs-scrim').hidden = true; $('#qs-modal').innerHTML = ''; st.openId = null; }
+  function closeModal() {
+    $('#qs-scrim').hidden = true; $('#qs-modal').innerHTML = ''; st.openId = null;
+    document.documentElement.classList.remove('qs-open');
+  }
 
   // Real attached documents = the files on disk under documentos/<id>/ (same source as the
   // quote page), fetched on open. Each row is a download link. NOT rfq.file_document (that's

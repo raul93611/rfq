@@ -1,6 +1,24 @@
 /* @mention autocomplete — attaches to any textarea with id="comment_rfq" */
+/**
+ * Where the popup goes, in viewport (position: fixed) coordinates: below the textarea when it
+ * fits, otherwise above it (e.g. a comment box at the bottom of a modal), else whichever side
+ * has more room. Pure — unit-tested in tests/js/mentions.test.js.
+ */
+function mentionPopupPlacement(rect, popHeight, viewportHeight, viewportWidth, width) {
+  var GAP = 4, MARGIN = 8;
+  var below = viewportHeight - rect.bottom - GAP - MARGIN;
+  var above = rect.top - GAP - MARGIN;
+  var top = (popHeight <= below || below >= above)
+    ? rect.bottom + GAP
+    : Math.max(MARGIN, rect.top - GAP - popHeight);
+  var left = Math.max(MARGIN, Math.min(rect.left, viewportWidth - width - MARGIN));
+  return { top: top, left: left };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { mentionPopupPlacement: mentionPopupPlacement };
+
 (function () {
   'use strict';
+  if (typeof document === 'undefined') return;
 
   var USERS_URL = window.NOTIFICATIONS_USERS_FOR_MENTION_URL || '';
   var allUsers  = [];
@@ -21,7 +39,7 @@
     var el = document.createElement('div');
     el.className = 'cm-mention-pop';
     el.style.display = 'none';
-    el.style.position = 'absolute';
+    el.style.position = 'fixed'; // viewport coords, so it stays on a fixed modal's textarea
     el.style.zIndex   = '9999';
     document.body.appendChild(el);
     return el;
@@ -30,10 +48,19 @@
   function positionPopup() {
     if (!textarea || !popup) return;
     var rect = textarea.getBoundingClientRect();
-    popup.style.left = (rect.left + window.scrollX) + 'px';
-    popup.style.top  = (rect.bottom + window.scrollY + 4) + 'px';
-    popup.style.width = Math.min(260, rect.width) + 'px';
+    var width = Math.min(260, rect.width);
+    popup.style.width = width + 'px';
+    var pos = mentionPopupPlacement(rect, popup.offsetHeight, window.innerHeight, window.innerWidth, width);
+    popup.style.left = pos.left + 'px';
+    popup.style.top  = pos.top + 'px';
   }
+
+  // Follow the textarea while open: any scroll (page or a scrolling ancestor) or resize.
+  function onViewportChange() {
+    if (popup && popup.style.display !== 'none') positionPopup();
+  }
+  window.addEventListener('scroll', onViewportChange, true);
+  window.addEventListener('resize', onViewportChange);
 
   function getQuery() {
     if (!textarea || mentionStart < 0) return '';

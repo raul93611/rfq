@@ -3494,6 +3494,8 @@ input.sq-input[type="date"] { font-size: 12.5px; color: #2c3849; }
 @media (max-width: 720px)  { .pt-filters-grid { grid-template-columns: repeat(2, 1fr); } .pt-field-wide { grid-column: span 2; } }
 
 /* Quote Summary modal */
+/* page behind the Quote Summary popup does not scroll while it is open */
+html.qs-open, html.qs-open body { overflow: hidden; }
 .qs-scrim {
   position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 28px;
   background: rgba(15,22,35,0.34); animation: qs-fade .18s ease;
@@ -3517,7 +3519,7 @@ a.qs-title-link:hover .qs-title-num { text-decoration: underline; }
 .qs-desc { font-size: 13px; color: var(--ink-500); margin-top: 3px; }
 .qs-close { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--line); background: white; border-radius: 8px; color: var(--ink-500); cursor: pointer; transition: all .12s; }
 .qs-close:hover { background: var(--navy-50); color: var(--ink-900); }
-.qs-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.qs-body { padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 18px; }
 .qs-amount-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .qs-amount-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--ink-400); }
 .qs-amount { font-size: 30px; font-weight: 800; color: var(--ink-900); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 3px; }
