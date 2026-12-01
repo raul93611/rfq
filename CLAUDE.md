@@ -6,6 +6,8 @@ All built; non-obvious ones detailed in `###` below.
 
 Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet
 
+- **planned** — Pipeline Popup Comments → [features/pipeline-popup-comments.md](features/pipeline-popup-comments.md)
+
 ## Environment
 
 PHP LAMP app in Docker (`docker-compose-lamp`), served at `http://localhost/rfq/`.
@@ -72,5 +74,6 @@ Calculated on the server at invoice time and **frozen** on the quote; the client
 
 ## Known Bugs
 
+- **planned** — Pipeline table view: Status column not sortable (asc = `STATUSES` order) → [bugs/pipeline-table-status-sort.md](bugs/pipeline-table-status-sort.md)
 - **noted, not specced** — `utilities/search_quotes` + `search_invoices` answer without a session; their `{error}` JSON echoes the raw SQL message.
 - **noted, not specced** — `order[0][dir]` is interpolated unvalidated into `ORDER BY` (search endpoints + many `*ByChannel` methods) → SQL injection; unauthenticated via the two endpoints above.
