@@ -23,8 +23,7 @@ test.describe('Pipeline Table remembers filters + sort', () => {
     await Promise.all([page.waitForResponse(isTable), page.click('[data-testid="pt-sort-endDate"]')]);
     await Promise.all([page.waitForResponse(isTable), page.click('[data-testid="pt-sort-endDate"]')]); // -> desc
 
-    await page.reload();
-    const [res] = await Promise.all([page.waitForResponse(isTable), page.click('#pm-view .pm-seg-btn[data-view="table"]')]);
+    const [res] = await Promise.all([page.waitForResponse(isTable), page.reload()]); // view is remembered
     const q = new URL(res.url()).searchParams;
     expect(q.get('quoteId')).toBe('99');
     expect(q.getAll('statuses[]')).toEqual([statusKey]);
@@ -46,8 +45,7 @@ test.describe('Pipeline Table remembers filters + sort', () => {
     await Promise.all([page.waitForResponse(isTable), page.click('[data-testid="pt-sort-status"]')]);
     await Promise.all([page.waitForResponse(isTable), page.click('#pt-clear')]);
 
-    await page.reload();
-    const [res] = await Promise.all([page.waitForResponse(isTable), page.click('#pm-view .pm-seg-btn[data-view="table"]')]);
+    const [res] = await Promise.all([page.waitForResponse(isTable), page.reload()]); // view is remembered
     const q = new URL(res.url()).searchParams;
     expect(q.get('endDateFrom')).toBeNull();
     expect(q.get('sort')).toBe('status');
@@ -64,5 +62,19 @@ test.describe('Pipeline Table remembers filters + sort', () => {
     const [res] = await Promise.all([page.waitForResponse(isTable), page.click('#pm-view .pm-seg-btn[data-view="table"]')]);
     expect(new URL(res.url()).searchParams.get('sort')).toBeNull();
     await expect(page.locator('#pt-filters-count')).toHaveText('No filters applied');
+  });
+
+  test('the Charts | Table choice is remembered across reloads', async ({ page }) => {
+    await openTable(page);
+    // reload straight into the table: its request fires with no click
+    await Promise.all([page.waitForResponse(isTable), page.reload()]);
+    await expect(page.locator('#pm-view .pm-seg-btn[data-view="table"]')).toHaveClass(/is-active/);
+    await expect(page.locator('#pm-table-view')).toBeVisible();
+    await expect(page.locator('#pm-charts-body')).toBeHidden();
+
+    await page.click('#pm-view .pm-seg-btn[data-view="charts"]');
+    await page.reload();
+    await expect(page.locator('#pm-view .pm-seg-btn[data-view="charts"]')).toHaveClass(/is-active/);
+    await expect(page.locator('#pm-table-view')).toBeHidden();
   });
 });

@@ -506,8 +506,13 @@
     if (custom) { $('#pm-date-from').value = p.from || ''; $('#pm-date-to').value = p.to || ''; }
   }
 
-  /* charts <-> table view toggle */
+  /* charts <-> table view toggle, remembered per user in this browser (storage errors ignored) */
+  var VIEW_KEY = 'rfq.pipelineView.v1.' + (CFG.userId || 0);
+  function savedView() {
+    try { return localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'charts'; } catch (e) { return 'charts'; }
+  }
   function applyView(view) {
+    try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ignore */ }
     // custom range is table-only; drop back to year when returning to charts
     if (view === 'charts' && state.period.mode === 'custom') {
       state.period = Object.assign({}, state.period, { mode: 'year' });
@@ -577,6 +582,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('#pm-dashboard')) return;
     wire();
+    if (savedView() === 'table') { applyView('table'); return; } // charts load lazily if toggled back
     syncPeriodUI();
     fetchMetrics();
   });
