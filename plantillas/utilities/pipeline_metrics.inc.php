@@ -342,6 +342,7 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
     filesUrl: '<?= QUOTE_SC; ?>get_quote_files/',
     commentsUrl: '<?= QUOTE_SC; ?>get_quote_comments/',
     docsBase: '<?= DOCS; ?>',
+    userId: <?= isset($_SESSION['user']) ? (int)$_SESSION['user']->obtener_id() : 0; ?>,
     year: <?= $pm_current_year; ?>,
     month: <?= (int)date('n'); ?>,
     minYear: 2015,

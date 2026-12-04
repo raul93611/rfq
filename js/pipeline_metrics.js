@@ -63,6 +63,7 @@
     var p = state.period;
     if (p.mode === 'quarter') return 'Q' + p.quarter + ' ' + p.year;
     if (p.mode === 'month') return MONTHS[p.month - 1] + ' ' + p.year;
+    if (p.mode === 'custom') return (p.from || '…') + ' – ' + (p.to || '…');
     return '' + p.year;
   }
 
@@ -504,10 +505,17 @@
     if (p.mode === 'quarter') $$('#pm-quarter .pm-seg-btn').forEach(function (b) { b.classList.toggle('is-active', +b.dataset.quarter === p.quarter); });
     if (p.mode === 'month') $('#pm-month').value = p.month;
     if (custom) { $('#pm-date-from').value = p.from || ''; $('#pm-date-to').value = p.to || ''; }
+    // Table view doesn't fetch the chart data that render() builds the subtitle from; the Quotes card has the count.
+    if (state.view === 'table') $('#pm-subtitle').textContent = 'Reports · ' + periodLabel();
   }
 
-  /* charts <-> table view toggle */
+  /* charts <-> table view toggle, remembered per user in this browser (storage errors ignored) */
+  var VIEW_KEY = 'rfq.pipelineView.v1.' + (CFG.userId || 0);
+  function savedView() {
+    try { return localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'charts'; } catch (e) { return 'charts'; }
+  }
   function applyView(view) {
+    try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ignore */ }
     // custom range is table-only; drop back to year when returning to charts
     if (view === 'charts' && state.period.mode === 'custom') {
       state.period = Object.assign({}, state.period, { mode: 'year' });
@@ -577,6 +585,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('#pm-dashboard')) return;
     wire();
+    if (savedView() === 'table') { applyView('table'); return; } // charts load lazily if toggled back
     syncPeriodUI();
     fetchMetrics();
   });
