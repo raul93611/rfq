@@ -421,6 +421,11 @@ if (typeof module !== 'undefined' && module.exports) {
     });
     st.filters = saved.filters;
     st.sort = saved.sort;
+    syncInputs();
+  }
+
+  // Plain text/select/date inputs mirror st.filters (multi-selects sync themselves).
+  function syncInputs() {
     Object.keys(st.filters).forEach(function (key) {
       var el = document.getElementById('pt-f-' + key);
       if (el && !Array.isArray(st.filters[key])) el.value = st.filters[key];
@@ -450,9 +455,7 @@ if (typeof module !== 'undefined' && module.exports) {
     var clear = $('#pt-clear');
     if (clear) clear.addEventListener('click', function () {
       st.filters = EMPTY_FILTERS();
-      Object.keys(st.filters).forEach(function (key) {
-        var el = document.getElementById('pt-f-' + key); if (el) el.value = '';
-      });
+      syncInputs();
       syncMultiSelects();
       onFilterChange(true);
     });
