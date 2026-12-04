@@ -71,6 +71,11 @@ test.describe('Pipeline Table remembers filters + sort', () => {
     await expect(page.locator('#pm-view .pm-seg-btn[data-view="table"]')).toHaveClass(/is-active/);
     await expect(page.locator('#pm-table-view')).toBeVisible();
     await expect(page.locator('#pm-charts-body')).toBeHidden();
+    // the subtitle never sticks on "loading…" (the chart data that normally fills it isn't fetched)
+    const year = await page.locator('#pm-year-value').textContent();
+    await expect(page.locator('#pm-subtitle')).toHaveText(`Reports · ${year}`);
+    await Promise.all([page.waitForResponse(isTable), page.click('#pm-mode .pm-seg-btn[data-mode="quarter"]')]);
+    await expect(page.locator('#pm-subtitle')).toHaveText(/^Reports · Q\d \d{4}$/);
 
     await page.click('#pm-view .pm-seg-btn[data-view="charts"]');
     await page.reload();
