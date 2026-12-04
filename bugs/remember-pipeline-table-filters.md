@@ -2,7 +2,7 @@
 
 The Bid Pipeline → Table view forgets every filter and the sort on each page load; users want the browser to remember them.
 
-**Status:** planned
+**Status:** fixed
 
 ## Steps to reproduce
 

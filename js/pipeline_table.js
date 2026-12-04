@@ -153,7 +153,50 @@ var PipelineTableView = (function () {
       + '</div></td></tr>';
   }
 
-  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
+  /* ---- remembered filters + sort (localStorage, per user) ---- */
+  var MULTI_KEYS = ['statuses', 'bidTypes', 'users'];
+  var SELECT_KEYS = ['channel', 'contractType', 'dueDate', 'letterOfIntent', 'submissionMethod'];
+  var DATE_KEYS = ['endDateFrom', 'endDateTo', 'submittedFrom', 'submittedTo'];
+  var TEXT_KEYS = ['quoteId', 'description', 'emailCode'];
+
+  function storageKey(userId) { return 'rfq.pipelineTable.v1.' + userId; }
+
+  function serializeState(filters, sort) { return JSON.stringify({ filters: filters, sort: sort }); }
+
+  /**
+   * Parses a saved state, keeping only what the page can still show: multi-select values must be
+   * in allowed.{statuses,bidTypes,users}, select values among allowed.selects[key], dates
+   * YYYY-MM-DD, sort.col in allowed.sortCols. Anything else falls back to its default.
+   */
+  function restoreState(json, allowed) {
+    var out = { filters: EMPTY_FILTERS(), sort: { col: '', dir: 'asc' } };
+    var saved;
+    try { saved = JSON.parse(json); } catch (e) { return out; }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return out;
+    var f = saved.filters && typeof saved.filters === 'object' ? saved.filters : {};
+    var has = function (k) { return Object.prototype.hasOwnProperty.call(f, k); };
+    var str = function (v) { return typeof v === 'string'; };
+
+    TEXT_KEYS.forEach(function (k) { if (has(k) && str(f[k])) out.filters[k] = f[k]; });
+    DATE_KEYS.forEach(function (k) { if (has(k) && str(f[k]) && /^\d{4}-\d{2}-\d{2}$/.test(f[k])) out.filters[k] = f[k]; });
+    SELECT_KEYS.forEach(function (k) {
+      var opts = (allowed.selects && allowed.selects[k]) || [];
+      if (has(k) && str(f[k]) && opts.indexOf(f[k]) >= 0) out.filters[k] = f[k];
+    });
+    MULTI_KEYS.forEach(function (k) {
+      if (!has(k) || !Array.isArray(f[k])) return;
+      var ok = allowed[k] || [];
+      out.filters[k] = f[k].filter(function (v, i, a) { return str(v) && ok.indexOf(v) >= 0 && a.indexOf(v) === i; });
+    });
+
+    var s = saved.sort;
+    if (s && str(s.col) && (allowed.sortCols || []).indexOf(s.col) >= 0 && (s.dir === 'asc' || s.dir === 'desc')) {
+      out.sort = { col: s.col, dir: s.dir };
+    }
+    return out;
+  }
+
+  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, storageKey: storageKey, serializeState: serializeState, restoreState: restoreState, SELECT_KEYS: SELECT_KEYS, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -354,9 +397,40 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function syncMultiSelects() { multiSelects.forEach(function (m) { m.sync(); }); }
 
+  /* ---------- remembered filters + sort (per user, this browser) ---------- */
+  // Storage access is wrapped: private mode / quota errors must never break the page.
+  var STORE_KEY = V.storageKey(CFG.userId || 0);
+  function saveState() {
+    try { window.localStorage.setItem(STORE_KEY, V.serializeState(st.filters, st.sort)); } catch (e) { /* ignore */ }
+  }
+  function restoreSavedState() {
+    var json = null;
+    try { json = window.localStorage.getItem(STORE_KEY); } catch (e) { return; }
+    if (!json) return;
+    var selects = {};
+    V.SELECT_KEYS.forEach(function (k) {
+      var el = document.getElementById('pt-f-' + k);
+      selects[k] = el ? $$('option', el).map(function (o) { return o.value; }).filter(Boolean) : [];
+    });
+    var saved = V.restoreState(json, {
+      statuses: STATUSES.map(function (s) { return s.key; }),
+      bidTypes: window.PM_BID_TYPES || [],
+      users: (window.PM_USERS || []).map(function (u) { return String(u.id); }),
+      selects: selects,
+      sortCols: $$('.pt-table th[data-sort]').map(function (th) { return th.dataset.sort; })
+    });
+    st.filters = saved.filters;
+    st.sort = saved.sort;
+    Object.keys(st.filters).forEach(function (key) {
+      var el = document.getElementById('pt-f-' + key);
+      if (el && !Array.isArray(st.filters[key])) el.value = st.filters[key];
+    });
+  }
+
   /* ---------- filter wiring ---------- */
   var debounceTimer = null;
   function onFilterChange(immediate) {
+    saveState();
     st.page = 0;
     if (immediate) { fetchRows(); return; }
     clearTimeout(debounceTimer);
@@ -544,6 +618,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function onSortHeader(th) {
     st.sort = V.nextSort(st.sort, th.dataset.sort);
+    saveState();
     st.page = 0;
     syncSortHeaders();
     fetchRows();
@@ -578,8 +653,11 @@ if (typeof module !== 'undefined' && module.exports) {
   function ensureReady() {
     if (st.ready) return;
     st.ready = true;
+    restoreSavedState();
     buildMultiSelects();
     syncMultiSelects();
+    syncSortHeaders();
+    renderFilterFoot();
     document.addEventListener('mousedown', closeMultiSelectsOutside);
     wireFilters();
     wireTable();

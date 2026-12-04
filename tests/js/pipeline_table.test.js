@@ -215,3 +215,63 @@ test('multi-select head reads "All … match" when empty and "N selected" otherw
   assert.equal(V.msHead([], 'All types match'), 'All types match');
   assert.equal(V.msHead(['a', 'b'], 'All types match'), '2 selected');
 });
+
+/* ---- Remember filters + sort (bugs/remember-pipeline-table-filters.md) ---- */
+const ALLOWED = {
+  statuses: ['created', 'submitted', 'award'],
+  bidTypes: ['IT', 'Services'],
+  users: ['7', '12'],
+  selects: { channel: ['SAM', 'GSA'], contractType: ['Uncategorized'], dueDate: ['today', 'week'], letterOfIntent: ['YES'], submissionMethod: ['PLATFORM'] },
+  sortCols: ['internalDueDate', 'endDate', 'status'],
+};
+
+test('remembered filters + sort round-trip through serialize/restore', () => {
+  const filters = Object.assign(V.EMPTY_FILTERS(), {
+    quoteId: '1214', description: 'janitorial', emailCode: 'EM-1', channel: 'SAM', contractType: 'Uncategorized',
+    statuses: ['submitted', 'award'], bidTypes: ['IT'], users: ['12'], dueDate: 'week',
+    endDateFrom: '2026-01-01', endDateTo: '2026-02-01', submittedFrom: '2026-03-01', submittedTo: '2026-03-31',
+    letterOfIntent: 'YES', submissionMethod: 'PLATFORM',
+  });
+  const sort = { col: 'endDate', dir: 'desc' };
+  assert.deepEqual(V.restoreState(V.serializeState(filters, sort), ALLOWED), { filters, sort });
+});
+
+test('stale multi-select values (deactivated user, renamed bid type, removed status) are pruned', () => {
+  const json = JSON.stringify({ filters: { statuses: ['submitted', 'gone'], bidTypes: ['Old Type', 'IT'], users: ['99', '7', 7] }, sort: { col: '', dir: 'asc' } });
+  const { filters } = V.restoreState(json, ALLOWED);
+  assert.deepEqual(filters.statuses, ['submitted']);
+  assert.deepEqual(filters.bidTypes, ['IT']);
+  assert.deepEqual(filters.users, ['7']);
+});
+
+test('unknown select value and bad sort col/dir fall back to defaults', () => {
+  const r1 = V.restoreState(JSON.stringify({ filters: { channel: 'Retired', dueDate: 'yesterday' }, sort: { col: 'created', dir: 'desc' } }), ALLOWED);
+  assert.equal(r1.filters.channel, '');
+  assert.equal(r1.filters.dueDate, '');
+  assert.deepEqual(r1.sort, { col: '', dir: 'asc' });
+  const r2 = V.restoreState(JSON.stringify({ sort: { col: 'status', dir: 'sideways' } }), ALLOWED);
+  assert.deepEqual(r2.sort, { col: '', dir: 'asc' });
+});
+
+test('wrongly-typed values and malformed dates are dropped', () => {
+  const { filters } = V.restoreState(JSON.stringify({ filters: { quoteId: 42, statuses: 'submitted', endDateFrom: '01/02/2026', submittedTo: '2026-03-31' } }), ALLOWED);
+  assert.equal(filters.quoteId, '');
+  assert.deepEqual(filters.statuses, []);
+  assert.equal(filters.endDateFrom, '');
+  assert.equal(filters.submittedTo, '2026-03-31');
+});
+
+test('garbage / missing JSON restores the defaults', () => {
+  const defaults = { filters: V.EMPTY_FILTERS(), sort: { col: '', dir: 'asc' } };
+  [null, undefined, '', '{not json', '"a string"', '[1,2]', 'null'].forEach(j => assert.deepEqual(V.restoreState(j, ALLOWED), defaults));
+});
+
+test('unknown extra keys are ignored', () => {
+  const { filters } = V.restoreState(JSON.stringify({ filters: { evil: 'x', __proto__: { y: 1 } }, page: 4 }), ALLOWED);
+  assert.deepEqual(Object.keys(filters).sort(), Object.keys(V.EMPTY_FILTERS()).sort());
+});
+
+test('storage key is per user', () => {
+  assert.equal(V.storageKey(12), 'rfq.pipelineTable.v1.12');
+  assert.notEqual(V.storageKey(12), V.storageKey(7));
+});
