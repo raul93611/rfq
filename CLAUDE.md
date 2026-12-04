@@ -72,5 +72,7 @@ Calculated on the server at invoice time and **frozen** on the quote; the client
 
 ## Known Bugs
 
+- **planned** — Pipeline Table view forgets filters + sort on reload; persist per user in `localStorage` ([bugs/remember-pipeline-table-filters.md](bugs/remember-pipeline-table-filters.md)).
+
 - **noted, not specced** — `utilities/search_quotes` + `search_invoices` answer without a session; their `{error}` JSON echoes the raw SQL message.
 - **noted, not specced** — `order[0][dir]` is interpolated unvalidated into `ORDER BY` (search endpoints + many `*ByChannel` methods) → SQL injection; unauthenticated via the two endpoints above.
