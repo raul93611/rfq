@@ -275,3 +275,33 @@ test('storage key is per user', () => {
   assert.equal(V.storageKey(12), 'rfq.pipelineTable.v1.12');
   assert.notEqual(V.storageKey(12), V.storageKey(7));
 });
+
+/* ---- Bid triage + Sources Sought: pipeline scope (features/bid-triage-sources-sought-intake.md) ---- */
+
+test('scope key is per user', () => {
+  assert.equal(V.scopeKey(7), 'rfq.pipelineScope.v1.7');
+});
+
+test('restoreScope keeps a known scope and falls back to all for anything else', () => {
+  assert.equal(V.restoreScope('solicitation'), 'solicitation');
+  assert.equal(V.restoreScope('sources_sought'), 'sources_sought');
+  assert.equal(V.restoreScope('all'), 'all');
+  ['ss', '', null, undefined, 42, '{"x":1}'].forEach(v => assert.equal(V.restoreScope(v), 'all'));
+});
+
+test('table query carries the scope only when it narrows', () => {
+  const p = { mode: 'year', year: 2026 };
+  assert.ok(!V.buildQuery(p, V.EMPTY_FILTERS(), 0).includes('scope='));
+  assert.ok(!V.buildQuery(Object.assign({ scope: 'all' }, p), V.EMPTY_FILTERS(), 0).includes('scope='));
+  assert.ok(V.buildQuery(Object.assign({ scope: 'sources_sought' }, p), V.EMPTY_FILTERS(), 0).includes('scope=sources_sought'));
+});
+
+test('Clear resets filters but the scope lives on the period, not in filters', () => {
+  assert.equal('scope' in V.EMPTY_FILTERS(), false);
+});
+
+test('saved filters with the retired bid / submitted_ss status keys are pruned', () => {
+  const allowed = { statuses: ['tbd', 'bid_decision', 'working_on_it', 'completed', 'submitted'], bidTypes: [], users: [], selects: {}, sortCols: [] };
+  const json = JSON.stringify({ filters: { statuses: ['bid', 'submitted_ss', 'completed'] } });
+  assert.deepEqual(V.restoreState(json, allowed).filters.statuses, ['completed']);
+});

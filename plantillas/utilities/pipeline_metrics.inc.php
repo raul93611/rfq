@@ -112,11 +112,20 @@ $pm_statuses  = PipelineMetricsRepository::STATUSES;
         </div>
 
         <div class="pm-periodbar-right" id="pm-periodbar-right">
-          <span class="pm-mode-label">Show</span>
-          <div class="pm-seg pm-seg-sm" id="pm-show" role="group" aria-label="Count or percent">
-            <button class="pm-seg-btn is-active" data-show="count" type="button">Count</button>
-            <button class="pm-seg-btn" data-show="percent" type="button">Percent</button>
+          <span class="pm-mode-label">Scope</span>
+          <div class="pm-seg pm-seg-sm" id="pm-scope" role="group" aria-label="Quote type scope" data-testid="pm-scope">
+            <button class="pm-seg-btn is-active" data-scope="all" type="button">All</button>
+            <button class="pm-seg-btn" data-scope="solicitation" type="button">Solicitations</button>
+            <button class="pm-seg-btn" data-scope="sources_sought" type="button">Sources Sought</button>
           </div>
+          <span class="pm-show-group" id="pm-show-group">
+            <span class="pm-period-divider"></span>
+            <span class="pm-mode-label">Show</span>
+            <div class="pm-seg pm-seg-sm" id="pm-show" role="group" aria-label="Count or percent">
+              <button class="pm-seg-btn is-active" data-show="count" type="button">Count</button>
+              <button class="pm-seg-btn" data-show="percent" type="button">Percent</button>
+            </div>
+          </span>
         </div>
       </div>
 

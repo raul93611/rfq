@@ -259,8 +259,9 @@ class PipelineTableRepository {
     $col = "rfq.created_at";
     $mode = $period['mode'] ?? 'year';
 
+    $scope = PipelineMetricsRepository::scopeSql($period['scope'] ?? 'all');
     if ($mode === 'custom') {
-      $sql = "$col IS NOT NULL AND DATE($col) BETWEEN :cfrom AND :cto";
+      $sql = "$col IS NOT NULL AND DATE($col) BETWEEN :cfrom AND :cto" . $scope;
       return [$sql, [':cfrom' => (string)$period['from'], ':cto' => (string)$period['to']]];
     }
 
@@ -273,7 +274,7 @@ class PipelineTableRepository {
       $sql .= " AND MONTH($col) = :month";
       $params[':month'] = (int)$period['month'];
     }
-    return [$sql, $params];
+    return [$sql . $scope, $params];
   }
 
   private static function scalar($conexion, $sql, array $params) {

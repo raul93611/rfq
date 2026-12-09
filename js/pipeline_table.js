@@ -55,6 +55,7 @@ var PipelineTableView = (function () {
     if (p.mode === 'quarter') q.push('quarter=' + p.quarter);
     if (p.mode === 'month') q.push('month=' + p.month);
     if (p.mode === 'custom') { q.push('from=' + encodeURIComponent(p.from || '')); q.push('to=' + encodeURIComponent(p.to || '')); }
+    if (p.scope && p.scope !== 'all') q.push('scope=' + encodeURIComponent(p.scope));
     if (f.quoteId.trim()) q.push('quoteId=' + encodeURIComponent(f.quoteId.trim()));
     if (f.description.trim()) q.push('description=' + encodeURIComponent(f.description.trim()));
     if (f.channel) q.push('channel=' + encodeURIComponent(f.channel));
@@ -161,6 +162,12 @@ var PipelineTableView = (function () {
 
   function storageKey(userId) { return 'rfq.pipelineTable.v1.' + userId; }
 
+  /* ---- pipeline scope (Solicitation | Sources Sought), shared with pipeline_metrics.js ---- */
+  var SCOPES = ['all', 'solicitation', 'sources_sought'];
+  function scopeKey(userId) { return 'rfq.pipelineScope.v1.' + userId; }
+  /** A saved scope value the page still offers, else 'all'. */
+  function restoreScope(value) { return SCOPES.indexOf(value) >= 0 ? value : 'all'; }
+
   function serializeState(filters, sort) { return JSON.stringify({ filters: filters, sort: sort }); }
 
   /**
@@ -196,7 +203,7 @@ var PipelineTableView = (function () {
     return out;
   }
 
-  return { EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, storageKey: storageKey, serializeState: serializeState, restoreState: restoreState, SELECT_KEYS: SELECT_KEYS, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
+  return { SCOPES: SCOPES, scopeKey: scopeKey, restoreScope: restoreScope, EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, storageKey: storageKey, serializeState: serializeState, restoreState: restoreState, SELECT_KEYS: SELECT_KEYS, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {

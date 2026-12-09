@@ -59,12 +59,14 @@
     });
   }
 
+  var SCOPE_LABELS = { solicitation: 'Solicitations', sources_sought: 'Sources Sought' };
   function periodLabel() {
-    var p = state.period;
-    if (p.mode === 'quarter') return 'Q' + p.quarter + ' ' + p.year;
-    if (p.mode === 'month') return MONTHS[p.month - 1] + ' ' + p.year;
-    if (p.mode === 'custom') return (p.from || '…') + ' – ' + (p.to || '…');
-    return '' + p.year;
+    var p = state.period, label;
+    if (p.mode === 'quarter') label = 'Q' + p.quarter + ' ' + p.year;
+    else if (p.mode === 'month') label = MONTHS[p.month - 1] + ' ' + p.year;
+    else if (p.mode === 'custom') label = (p.from || '…') + ' – ' + (p.to || '…');
+    else label = '' + p.year;
+    return SCOPE_LABELS[p.scope] ? label + ' · ' + SCOPE_LABELS[p.scope] + ' only' : label;
   }
 
   /* ================= data fetch ================= */
@@ -72,6 +74,7 @@
     var p = state.period, q = ['mode=' + p.mode, 'year=' + p.year];
     if (p.mode === 'quarter') q.push('quarter=' + p.quarter);
     if (p.mode === 'month') q.push('month=' + p.month);
+    if (p.scope && p.scope !== 'all') q.push('scope=' + encodeURIComponent(p.scope));
     if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) q.push(k + '=' + encodeURIComponent(extra[k]));
     return q.join('&');
   }
@@ -149,10 +152,16 @@
 
   /* ---- per-card empty / chart lifecycle ---- */
   function card(key) { return $('[data-card="' + key + '"]'); }
-  function setEmpty(key, isEmpty) {
+  var EMPTY_DEFAULT = { title: 'No data for this period', sub: 'Try a different year, quarter, or month.' };
+  /** Shows/hides a card's empty state; `msg` ({title, sub}) overrides the default copy. */
+  function setEmpty(key, isEmpty, msg) {
     var c = card(key);
     if (!c) return;
-    $('[data-empty]', c).hidden = !isEmpty;
+    var box = $('[data-empty]', c);
+    box.hidden = !isEmpty;
+    var m = msg || EMPTY_DEFAULT;
+    $('.pm-empty-title', box).textContent = m.title;
+    $('.pm-empty-sub', box).textContent = m.sub;
     if (isEmpty && charts[key]) { charts[key].destroy(); delete charts[key]; }
   }
   function mountOrUpdate(key, cfg) {
@@ -298,6 +307,12 @@
   /* ================= chart 2: win / loss donut (3-way) ================= */
   function renderWinLoss(d) {
     var wl = d.winLoss || { series: [], denominator: 0 };
+    if (d.period && d.period.scope === 'sources_sought') {
+      setEmpty('winloss', true, { title: "Win/loss doesn't apply to Sources Sought",
+        sub: 'Capability responses aren\u2019t won or lost. Switch scope to All or Solicitations.' });
+      setHint('winloss', 'Solicitations only');
+      return;
+    }
     if (d.empty) { setEmpty('winloss', true); setHint('winloss', 'Awaiting decisions'); return; }
     setEmpty('winloss', false);
     setHint('winloss', wl.denominator === 0 ? 'No submitted bids' : wl.denominator + ' submitted (excl. sources sought)');
@@ -495,6 +510,11 @@
   function syncPeriodUI() {
     var p = state.period, custom = p.mode === 'custom';
     $$('#pm-mode .pm-seg-btn').forEach(function (b) { b.classList.toggle('is-active', b.dataset.mode === p.mode); });
+    $$('#pm-scope .pm-seg-btn').forEach(function (b) {
+      var on = b.dataset.scope === (p.scope || 'all');
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     $('#pm-year-value').textContent = p.year;
     $('#pm-year-prev').disabled = p.year <= CFG.minYear;
     $('#pm-year-next').disabled = p.year >= CFG.maxYear;
@@ -524,7 +544,7 @@
     var isTable = view === 'table';
     $$('#pm-view .pm-seg-btn').forEach(function (b) { b.classList.toggle('is-active', b.dataset.view === view); });
     $('#pm-kpis').style.display = isTable ? 'none' : '';
-    $('#pm-periodbar-right').style.display = isTable ? 'none' : '';
+    $('#pm-show-group').style.display = isTable ? 'none' : '';
     $('#pm-charts-body').hidden = isTable;
     $('#pm-table-view').hidden = !isTable;
     var customBtn = $('.pm-mode-custom'); if (customBtn) customBtn.style.display = isTable ? '' : 'none';
@@ -556,6 +576,16 @@
     });
     $('#pm-month').addEventListener('change', function () { changePeriod(Object.assign({}, state.period, { month: +this.value })); });
 
+    // Scope (All | Solicitations | Sources Sought) applies to both views, like the period, and is
+    // remembered per user. The table's Clear button leaves it alone.
+    $$('#pm-scope .pm-seg-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if ((state.period.scope || 'all') === b.dataset.scope) return;
+        try { localStorage.setItem(scopeStorageKey(), b.dataset.scope); } catch (e) { /* ignore */ }
+        changePeriod(Object.assign({}, state.period, { scope: b.dataset.scope }));
+      });
+    });
+
     $$('#pm-show .pm-seg-btn').forEach(function (b) {
       b.addEventListener('click', function () {
         if (state.show === b.dataset.show) return;
@@ -582,8 +612,14 @@
     if (dt) dt.addEventListener('change', function () { changePeriod(Object.assign({}, state.period, { mode: 'custom', to: this.value })); });
   }
 
+  function scopeStorageKey() { return window.PipelineTableView.scopeKey(CFG.userId || 0); }
+  function savedScope() {
+    try { return window.PipelineTableView.restoreScope(localStorage.getItem(scopeStorageKey())); } catch (e) { return 'all'; }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('#pm-dashboard')) return;
+    state.period.scope = savedScope();
     wire();
     if (savedView() === 'table') { applyView('table'); return; } // charts load lazily if toggled back
     syncPeriodUI();

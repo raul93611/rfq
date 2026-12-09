@@ -9,7 +9,6 @@ $sq_bid_types = TypeOfBidRepository::get_all($sq_conexion);
 $sq_contract_types = TypeOfContractRepository::get_all($sq_conexion);
 
 $sq_label_overrides = [
-  'submitted_ss'       => 'Submitted (Sources Sought)',
   'no_award_pricing'   => 'No Award - Pricing',
   'no_award_technical' => 'No Award - Technical',
 ];

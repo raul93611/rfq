@@ -21,7 +21,6 @@ if (isset($_POST['guardar_cambios_cotizacion'])) {
   $award = filter_input(INPUT_POST, 'award', FILTER_SANITIZE_SPECIAL_CHARS);
   $completado = filter_input(INPUT_POST, 'completado', FILTER_SANITIZE_SPECIAL_CHARS);
   $status = filter_input(INPUT_POST, 'status', FILTER_SANITIZE_SPECIAL_CHARS);
-  $sources_sought = filter_input(INPUT_POST, 'sources_sought', FILTER_VALIDATE_INT);
   $fulfillment = filter_input(INPUT_POST, 'fulfillment', FILTER_SANITIZE_SPECIAL_CHARS);
   $invoice = filter_input(INPUT_POST, 'invoice', FILTER_SANITIZE_SPECIAL_CHARS);
   $type_of_contract = filter_input(INPUT_POST, 'type_of_contract', FILTER_SANITIZE_SPECIAL_CHARS);
@@ -40,6 +39,9 @@ if (isset($_POST['guardar_cambios_cotizacion'])) {
     $conexion = Conexion::obtener_conexion();
 
     $cotizacion_recuperada = RepositorioRfq::obtener_cotizacion_por_id($conexion, $id_rfq);
+    // Stage transitions return to the list the quote now lives on: Sources Sought quotes
+    // have their own page instead of the channel lists.
+    $stageListUrl = fn($list) => $cotizacion_recuperada->getSourcesSought() ? SOURCES_SOUGHT : $list . $cotizacion_recuperada->obtener_canal();
 
     RepositorioRfq::insert_calc(
       $conexion,
@@ -102,7 +104,7 @@ if (isset($_POST['guardar_cambios_cotizacion'])) {
       RepositorioRfq::actualizar_fecha_y_award($conexion, $id_rfq);
 
       Conexion::cerrar_conexion();
-      Redireccion::redirigir(AWARD . $cotizacion_recuperada->obtener_canal());
+      Redireccion::redirigir($stageListUrl(AWARD));
     } else {
       if (!$cotizacion_recuperada->obtener_completado() && $completado === 'si') {
         Conexion::abrir_conexion();
@@ -112,17 +114,16 @@ if (isset($_POST['guardar_cambios_cotizacion'])) {
         AuditTrailRepository::quote_status_audit_trail($conexion, 'Completed', $id_rfq);
 
         Conexion::cerrar_conexion();
-        Redireccion::redirigir(COMPLETED . $cotizacion_recuperada->obtener_canal());
+        Redireccion::redirigir($stageListUrl(COMPLETED));
       } elseif (!$cotizacion_recuperada->obtener_status() && $status === 'si') {
         Conexion::abrir_conexion();
         $conexion = Conexion::obtener_conexion();
 
         AuditTrailRepository::quote_status_audit_trail($conexion, 'Submitted', $id_rfq);
         RepositorioRfq::actualizar_fecha_y_submitted($conexion, $id_rfq);
-        RepositorioRfq::set_sources_sought($conexion, $sources_sought, $id_rfq);
 
         Conexion::cerrar_conexion();
-        Redireccion::redirigir(COMPLETED . $cotizacion_recuperada->obtener_canal());
+        Redireccion::redirigir($stageListUrl(COMPLETED));
       } elseif (!$cotizacion_recuperada->obtener_award() && $award === 'si') {
         Conexion::abrir_conexion();
         $conexion = Conexion::obtener_conexion();
@@ -133,7 +134,7 @@ if (isset($_POST['guardar_cambios_cotizacion'])) {
         AuditTrailRepository::quote_status_audit_trail($conexion, 'Awarded', $id_rfq);
 
         Conexion::cerrar_conexion();
-        Redireccion::redirigir(AWARD . $cotizacion_recuperada->obtener_canal());
+        Redireccion::redirigir($stageListUrl(AWARD));
       } elseif (!$cotizacion_recuperada->obtener_fullfillment() && $fulfillment === 'si') {
         Conexion::abrir_conexion();
         $conexion = Conexion::obtener_conexion();

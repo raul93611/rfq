@@ -3,7 +3,6 @@ $statusColors = [
   'Invoice'              => '#27ae60',
   'Fulfillment'          => '#2980b9',
   'Award'                => '#e67e22',
-  'Sources Sought'       => '#14b8a6',
   'Submitted'            => '#13A8F0',
   'No Award - Pricing'   => '#dc2626',
   'No Award - Technical' => '#f0734f',
@@ -16,6 +15,7 @@ $statusUrls = [
   'award'             => REMOVE_AWARD,
 ];
 
+if (!function_exists('renderStatus')) {
 function renderStatus($text, $url = null, $date = null, $icon = 'fa-check') {
   global $statusColors;
   $color = $statusColors[$text] ?? '#6c757d';
@@ -32,6 +32,7 @@ function renderStatus($text, $url = null, $date = null, $icon = 'fa-check') {
   }
   echo '</div>';
 }
+}
 
 $comments = $cotizacion_recuperada->obtener_comments();
 
@@ -47,11 +48,13 @@ if ($cotizacion_recuperada->obtener_invoice()) {
 } elseif ($comments === 'No Award - Technical') {
   renderStatus('No Award - Technical', null, null, 'fa-times');
 } elseif ($cotizacion_recuperada->obtener_status()) {
-  if ($cotizacion_recuperada->getSourcesSought()) {
-    renderStatus('Sources Sought', null, null, 'fa-search');
-  } else {
-    renderStatus('Submitted');
-  }
+  renderStatus('Submitted');
 } elseif ($cotizacion_recuperada->obtener_completado()) {
   renderStatus('Completed');
+}
+
+// Sources Sought is a quote type (set at intake), shown beside whatever stage the quote is at.
+if ($cotizacion_recuperada->getSourcesSought()) {
+  echo '<div style="text-align:right;margin-top:6px;"><span class="bt-ss-badge" data-testid="ss-badge">'
+     . '<i class="fa fa-search" aria-hidden="true"></i> Sources Sought</span></div>';
 }

@@ -32,6 +32,7 @@ if (isset($_POST['save_information'])) {
       return;
     }
     $priorPartner = PartnerShareRepository::row($conexion, $_POST['id_rfq']); // the whole rfq row
+    $quoteTypeChanged = false;
 
     // Prepare data
     $fecha_completado = !empty($_POST['completed_date']) ? $_POST['completed_date'] : null;
@@ -47,6 +48,8 @@ if (isset($_POST['save_information'])) {
     $qa                = isset($_POST['qa'])          && $_POST['qa']          !== '' ? (int)$_POST['qa']          : null;
     $letter_of_intent  = $_POST['letter_of_intent']  ?? null; // whitelisted in RepositorioRfq::save_information
     $submission_method = $_POST['submission_method'] ?? null;
+    // Quote type (Solicitation | Sources Sought); strict 0/1 in the repository, absent = keep.
+    $sources_sought = isset($_POST['sources_sought']) ? $_POST['sources_sought'] : null;
 
     // Save information
     RepositorioRfq::save_information(
@@ -72,7 +75,8 @@ if (isset($_POST['save_information'])) {
       $internal_due_date,
       $qa,
       $letter_of_intent,
-      $submission_method
+      $submission_method,
+      $sources_sought
     );
 
     // Persist description (stored raw, escaped at render)
@@ -93,6 +97,12 @@ if (isset($_POST['save_information'])) {
       if ((int)$priorPartner['share_with_partner'] !== ($share_with_partner ? 1 : 0)) {
         AuditTrailRepository::create_audit_trail_modified($conexion, 'Share with partner',
           $share_with_partner ? 'On' : 'Off', $share_with_partner ? 'Off' : 'On', $_POST['id_rfq']);
+      }
+      $quoteTypeChanged = $sources_sought !== null && (int)$priorPartner['sources_sought'] !== Rfq::normalizeSourcesSought($sources_sought);
+      if ($quoteTypeChanged) {
+        $ssNow = Rfq::normalizeSourcesSought($sources_sought) === 1;
+        AuditTrailRepository::create_audit_trail_modified($conexion, 'Quote Type',
+          $ssNow ? 'Sources Sought' : 'Solicitation', $ssNow ? 'Solicitation' : 'Sources Sought', $_POST['id_rfq']);
       }
       // Choosing a different owner is how "Needs assignment" is resolved.
       if ((int)$priorPartner['partner_needs_assignment'] === 1
@@ -147,6 +157,8 @@ if (isset($_POST['save_information'])) {
       'success' => true,
       // Repaints the header badges + Solicitation # info card without a reload (js/partner_share.js).
       'partner' => $finalQuote->getPartnerSummary(),
+      // Sources Sought flag flipped: the client reloads so the badge / Back button / lists follow.
+      'quoteTypeChanged' => $quoteTypeChanged,
     ]);
   } catch (Exception $e) {
     // Ensure the connection is closed in case of an error

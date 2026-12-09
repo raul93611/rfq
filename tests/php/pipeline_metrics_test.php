@@ -80,7 +80,7 @@ try {
   $ids['sub2'] = insertQuote($conexion, $YEAR, ['status' => 1, 'completado' => 1, 'total_price' => 80, 'type_of_bid' => 'Services']);
   // 1 submitted sources-sought (excluded from win/loss)
   $ids['ss'] = insertQuote($conexion, $YEAR, ['status' => 1, 'completado' => 1, 'sources_sought' => 1, 'total_price' => 90, 'type_of_bid' => 'Audio Visual']);
-  // 1 not submitted (priced), 1 no bid (priced), 1 bid, 1 tbd, 1 cancelled
+  // 1 not submitted (priced), 1 no bid (priced), 1 completed, 1 tbd, 1 cancelled
   $ids['ns']  = insertQuote($conexion, $YEAR, ['completado' => 1, 'comments' => 'Not submitted', 'total_price' => 10]);
   $ids['nb']  = insertQuote($conexion, $YEAR, ['completado' => 1, 'comments' => 'No Bid', 'total_price' => 5]);
   $ids['bid'] = insertQuote($conexion, $YEAR, ['completado' => 1, 'comments' => 'No comments']);
@@ -88,7 +88,7 @@ try {
   $ids['can'] = insertQuote($conexion, $YEAR, ['completado' => 1, 'comments' => 'Cancelled']);
   // "Working on it" bucket (feature: pipeline-working-on-it-status.md)
   $ids['woi'] = insertQuote($conexion, $YEAR, ['completado' => 0, 'comments' => 'Working on it', 'total_price' => 15]);
-  // pricing wins once completado=1, even if comments still says "Working on it" -> buckets as 'bid'
+  // pricing wins once completado=1, even if comments still says "Working on it" -> buckets as 'completed'
   $ids['woiPriced'] = insertQuote($conexion, $YEAR, ['completado' => 1, 'comments' => 'Working on it', 'total_price' => 25]);
 
   $m = PipelineMetricsRepository::getMetrics($conexion, $period);
@@ -100,7 +100,7 @@ try {
   check('submittedCount (all submitted-keys)', 7, $m['submittedCount']);
   check('awardedCount', 2, $m['awardedCount']);
   check('lostCount', 2, $m['lostCount']);
-  check('pendingCount (tbd+working_on_it+bid+submitted+ss)', 7, $m['pendingCount']);
+  check('pendingCount (tbd+bid_decision+working_on_it+completed+submitted)', 7, $m['pendingCount']);
 
   // ---- status distribution ----
   echo "[Status distribution]\n";
@@ -109,11 +109,13 @@ try {
   check('status: award=2', 2, $byKey['award']);
   check('status: no_award_pricing=1', 1, $byKey['no_award_pricing']);
   check('status: no_award_technical=1', 1, $byKey['no_award_technical']);
-  check('status: submitted=2', 2, $byKey['submitted']);
-  check('status: submitted_ss=1', 1, $byKey['submitted_ss']);
+  check('status: submitted=3 (a submitted SS quote is plain Submitted)', 3, $byKey['submitted']);
+  check('status: submitted_ss bucket is gone', false, isset($byKey['submitted_ss']));
   check('status: not_submitted=1', 1, $byKey['not_submitted']);
   check('status: no_bid=1', 1, $byKey['no_bid']);
-  check('status: bid=2 (original bid + Working on it once priced)', 2, $byKey['bid']);
+  check('status: completed=2 (original priced + Working on it once priced)', 2, $byKey['completed']);
+  check('status: bid_decision=0 (no Bid comments in this set)', 0, $byKey['bid_decision']);
+  check('status: old bid key is gone', false, isset($byKey['bid']));
   check('status: tbd=1', 1, $byKey['tbd']);
   check('status: cancelled=1', 1, $byKey['cancelled']);
   check('status: working_on_it=1 (priced one buckets as bid instead)', 1, $byKey['working_on_it']);
@@ -226,7 +228,7 @@ try {
   check('byUser: sorted alphabetically (aaa before zzz)', $userA, $byUser[0]['userId']);
   check('byUser: userZ total = 2', 2, $byUser[1]['total']);
   check('byUser: userZ award count = 1', 1, $byUser[1]['counts']['award']);
-  check('byUser: userZ bid count = 1', 1, $byUser[1]['counts']['bid']);
+  check('byUser: userZ completed count = 1', 1, $byUser[1]['counts']['completed']);
   check('byUser: all 11 status keys present, zero-filled', 11, count($byUser[0]['counts']));
 
   $mFull = PipelineMetricsRepository::getMetrics($conexion, $buPeriod);
@@ -266,6 +268,86 @@ try {
   check('drill contractType=Uncategorized returns both null and blank rows', true,
     in_array($ctBlank1, $dCtUncatIds, true) && in_array($ctBlank2, $dCtUncatIds, true));
   check('drill contractType=Uncategorized returns exactly 2', 2, count($dCtUncat));
+
+  // ---- Bid triage + Sources Sought (features/bid-triage-sources-sought-intake.md) ----
+  echo "[Bid triage buckets]\n";
+  $BT_YEAR = 2094;
+  $btPeriod = ['mode' => 'year', 'year' => $BT_YEAR];
+  $bt = [];
+  $bt['bid']        = insertQuote($conexion, $BT_YEAR, ['comments' => 'Bid']);
+  $bt['woi']        = insertQuote($conexion, $BT_YEAR, ['comments' => 'Working on it']);
+  $bt['completed']  = insertQuote($conexion, $BT_YEAR, ['completado' => 1, 'comments' => 'Bid']);
+  $bt['ssSub']      = insertQuote($conexion, $BT_YEAR, ['status' => 1, 'completado' => 1, 'sources_sought' => 1, 'total_price' => 40]);
+  $bt['ssAward']    = insertQuote($conexion, $BT_YEAR, ['status' => 1, 'completado' => 1, 'award' => 1, 'sources_sought' => 1]);
+  $bt['ssLost']     = insertQuote($conexion, $BT_YEAR, ['status' => 1, 'completado' => 1, 'sources_sought' => 1, 'comments' => 'No Award - Pricing']);
+  $bt['ssBid']      = insertQuote($conexion, $BT_YEAR, ['comments' => 'Bid', 'sources_sought' => 1]);
+  $bt['solSub']     = insertQuote($conexion, $BT_YEAR, ['status' => 1, 'completado' => 1]);
+  $bt['solAward']   = insertQuote($conexion, $BT_YEAR, ['status' => 1, 'completado' => 1, 'award' => 1]);
+  $bt['tbd']        = insertQuote($conexion, $BT_YEAR, ['comments' => '']);
+
+  $btRows = PipelineMetricsRepository::getDrillDown($conexion, $btPeriod, ['type' => 'status', 'key' => 'bid_decision']);
+  check("comment Bid -> Bid bucket (and only those two)", [$bt['bid'], $bt['ssBid']], (function ($r) { $i = array_column($r, 'id'); sort($i); return $i; })($btRows));
+  check('Bid bucket label is "Bid"', 'Bid', $btRows[0]['status'] ?? null);
+  $btComp = PipelineMetricsRepository::getDrillDown($conexion, $btPeriod, ['type' => 'status', 'key' => 'completed']);
+  check('completado=1 beats a Bid comment -> Completed', [$bt['completed']], array_column($btComp, 'id'));
+  $btWoi = PipelineMetricsRepository::getDrillDown($conexion, $btPeriod, ['type' => 'status', 'key' => 'working_on_it']);
+  check('Working on it -> Working on it', [$bt['woi']], array_column($btWoi, 'id'));
+
+  // getSheetStatus() and STATUS_CASE agree for every quote in the set
+  $sheetToKey = ['AWARD' => 'award', 'NO AWARD-PRICING' => 'no_award_pricing', 'NO AWARD-TECHNICAL' => 'no_award_technical',
+    'SUBMITTED' => 'submitted', 'NOT SUBMITTED' => 'not_submitted', 'CANCELLED' => 'cancelled', 'NO BID' => 'no_bid',
+    'COMPLETED' => 'completed', 'WORKING ON IT' => 'working_on_it', 'BID' => 'bid_decision', 'TBD' => 'tbd'];
+  $agreeCases = [
+    ['comments' => 'Bid'], ['comments' => 'Working on it'], ['comments' => 'Bid', 'completado' => 1],
+    ['comments' => 'Working on it', 'completado' => 1], ['status' => 1, 'sources_sought' => 1],
+    ['status' => 1], ['award' => 1, 'sources_sought' => 1], ['comments' => 'No Bid'], ['comments' => 'Cancelled'],
+    ['comments' => 'Not submitted'], ['comments' => 'No Award - Technical', 'status' => 1], ['comments' => ''],
+  ];
+  $agree = true;
+  foreach ($agreeCases as $case) {
+    $row = array_merge(['award' => 0, 'fullfillment' => 0, 'invoice' => 0, 'submitted_invoice' => 0,
+      'comments' => 'No comments', 'status' => 0, 'completado' => 0, 'sources_sought' => 0], $case);
+    $phpKey = $sheetToKey[(new Rfq($row))->getSheetStatus()] ?? '?';
+    $stmt = $conexion->prepare("SELECT " . PipelineMetricsRepository::STATUS_CASE . " FROM (SELECT :award AS award, :ff AS fullfillment,
+      :inv AS invoice, :si AS submitted_invoice, :cm AS comments, :st AS status, :cp AS completado, :ss AS sources_sought) rfq");
+    $stmt->execute([':award' => $row['award'], ':ff' => $row['fullfillment'], ':inv' => $row['invoice'], ':si' => $row['submitted_invoice'],
+      ':cm' => $row['comments'], ':st' => $row['status'], ':cp' => $row['completado'], ':ss' => $row['sources_sought']]);
+    $sqlKey = $stmt->fetchColumn();
+    if ($phpKey !== $sqlKey) { $agree = false; echo "    mismatch for " . json_encode($case) . ": php=$phpKey sql=$sqlKey\n"; }
+  }
+  check('getSheetStatus() and STATUS_CASE agree for every case', true, $agree);
+  check('STATUSES has 11 buckets incl. bid_decision + completed', 11, count(PipelineMetricsRepository::STATUSES));
+  check('SUBMITTED_KEYS', ['submitted', 'award', 'no_award_pricing', 'no_award_technical'], PipelineMetricsRepository::SUBMITTED_KEYS);
+  check('PENDING_KEYS', ['tbd', 'bid_decision', 'working_on_it', 'completed', 'submitted'], PipelineMetricsRepository::PENDING_KEYS);
+
+  echo "[Win/Loss excludes Sources Sought]\n";
+  $btM = PipelineMetricsRepository::getMetrics($conexion, $btPeriod);
+  // awards: ssAward + solAward = 2; lost: ssLost = 1; pending: solSub only (ssSub excluded) = 1
+  check('win/loss pending excludes SS submitted', 1, $btM['winLoss']['pending']);
+  check('win/loss awarded keeps SS awards (unchanged behaviour)', 2, $btM['winLoss']['awarded']);
+  check('win/loss noAward keeps SS losses (unchanged behaviour)', 1, $btM['winLoss']['noAward']);
+  check('win/loss denominator = 2 + 1 + 1', 4, $btM['winLoss']['denominator']);
+  $btPend = PipelineMetricsRepository::getDrillDown($conexion, $btPeriod, ['type' => 'winloss', 'key' => 'pending']);
+  check('win/loss pending drill excludes SS', [$bt['solSub']], array_column($btPend, 'id'));
+
+  echo "[Scope filter]\n";
+  $solM = PipelineMetricsRepository::getMetrics($conexion, $btPeriod + ['scope' => 'solicitation']);
+  $ssM  = PipelineMetricsRepository::getMetrics($conexion, $btPeriod + ['scope' => 'sources_sought']);
+  $allM = PipelineMetricsRepository::getMetrics($conexion, $btPeriod + ['scope' => 'bogus']);
+  check('scope all count', 10, $btM['count']);
+  check('scope solicitation count', 6, $solM['count']);
+  check('scope sources_sought count', 4, $ssM['count']);
+  check('unknown scope = all', 10, $allM['count']);
+  check('metrics payload echoes scope', 'sources_sought', $ssM['period']['scope']);
+  $ssByUser = array_sum(array_map(fn($u) => $u['total'], $ssM['byUser']));
+  check('scope reaches byUser', 4, $ssByUser);
+  check('scope reaches pricing effort', 3, $ssM['pricing']['total']);
+  $ssDrill = PipelineMetricsRepository::getDrillDown($conexion, $btPeriod + ['scope' => 'sources_sought'], ['type' => 'status', 'key' => 'submitted']);
+  check('scope reaches drill-down', [$bt['ssSub']], array_column($ssDrill, 'id'));
+  $solDrill = PipelineMetricsRepository::getDrillDown($conexion, $btPeriod + ['scope' => 'solicitation'], ['type' => 'status', 'key' => 'submitted']);
+  check('scope solicitation drill-down', [$bt['solSub']], array_column($solDrill, 'id'));
+  check('normalizeScope whitelist', ['all', 'solicitation', 'sources_sought', 'all', 'all'],
+    array_map([PipelineMetricsRepository::class, 'normalizeScope'], ['all', 'solicitation', 'sources_sought', 'ss', null]));
 
 } finally {
   $conexion->rollBack(); // leave the DB exactly as we found it

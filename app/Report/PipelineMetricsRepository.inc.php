@@ -21,24 +21,24 @@ class PipelineMetricsRepository {
       WHEN (rfq.award = 1 OR rfq.fullfillment = 1 OR rfq.invoice = 1 OR rfq.submitted_invoice = 1) THEN 'award'
       WHEN rfq.comments = 'No Award - Pricing' THEN 'no_award_pricing'
       WHEN rfq.comments = 'No Award - Technical' THEN 'no_award_technical'
-      WHEN rfq.status = 1 AND rfq.sources_sought = 1 THEN 'submitted_ss'
       WHEN rfq.status = 1 THEN 'submitted'
       WHEN rfq.comments = 'Not submitted' THEN 'not_submitted'
       WHEN rfq.comments = 'Cancelled' THEN 'cancelled'
       WHEN rfq.comments IN ('No Bid','Manufacturer in the Bid','Expired due date','Supplier did not provide a quote','Others') THEN 'no_bid'
-      WHEN rfq.completado = 1 THEN 'bid'
+      WHEN rfq.completado = 1 THEN 'completed'
       WHEN rfq.comments = 'Working on it' THEN 'working_on_it'
+      WHEN rfq.comments = 'Bid' THEN 'bid_decision'
       ELSE 'tbd'
     END";
 
   /** Ordered status vocabulary — the 11 buckets, with display label + chart color. */
   const STATUSES = [
     ['key' => 'tbd',                'label' => 'TBD',                        'color' => '#9aa6b6'],
+    ['key' => 'bid_decision',       'label' => 'Bid',                        'color' => '#c026d3'],
     ['key' => 'working_on_it',      'label' => 'Working on it',              'color' => '#8b5cf6'],
-    ['key' => 'bid',                'label' => 'Bid',                        'color' => '#2db4e8'],
+    ['key' => 'completed',          'label' => 'Completed',                  'color' => '#2db4e8'],
     ['key' => 'no_bid',             'label' => 'No Bid',                     'color' => '#7d8ba0'],
     ['key' => 'submitted',          'label' => 'Submitted',                  'color' => '#4f6ef0'],
-    ['key' => 'submitted_ss',       'label' => 'Submitted — Sources Sought', 'color' => '#14b8a6'],
     ['key' => 'award',              'label' => 'Award',                      'color' => '#16a34a'],
     ['key' => 'no_award_pricing',   'label' => 'No Award — Pricing',         'color' => '#dc2626'],
     ['key' => 'no_award_technical', 'label' => 'No Award — Technical',       'color' => '#f0734f'],
@@ -47,10 +47,26 @@ class PipelineMetricsRepository {
   ];
 
   /** Derived statuses that mean the bid was actually submitted. */
-  const SUBMITTED_KEYS = ['submitted', 'submitted_ss', 'award', 'no_award_pricing', 'no_award_technical'];
+  const SUBMITTED_KEYS = ['submitted', 'award', 'no_award_pricing', 'no_award_technical'];
   const WON_KEYS       = ['award'];
   const LOST_KEYS      = ['no_award_pricing', 'no_award_technical'];
-  const PENDING_KEYS   = ['tbd', 'working_on_it', 'bid', 'submitted', 'submitted_ss'];
+  const PENDING_KEYS   = ['tbd', 'bid_decision', 'working_on_it', 'completed', 'submitted'];
+
+  /** Pipeline scope (Solicitation | Sources Sought quote type). Anything else = all. */
+  const SCOPES = ['all', 'solicitation', 'sources_sought'];
+
+  public static function normalizeScope($scope) {
+    return in_array($scope, self::SCOPES, true) ? $scope : 'all';
+  }
+
+  /** WHERE fragment (with leading " AND ") for a scope, or '' for all. Constant SQL, no binds. */
+  public static function scopeSql($scope) {
+    switch (self::normalizeScope($scope)) {
+      case 'solicitation':   return " AND rfq.sources_sought = 0";
+      case 'sources_sought': return " AND rfq.sources_sought = 1";
+      default:               return '';
+    }
+  }
 
   /** Pricing-effort sub-buckets (of completed/priced bids). */
   const PRICING_BUCKETS = [
@@ -90,6 +106,7 @@ class PipelineMetricsRepository {
       $sql .= " AND MONTH($col) = :month";
       $params[':month'] = (int)$period['month'];
     }
+    $sql .= self::scopeSql($period['scope'] ?? 'all');
     return [$sql, $params];
   }
 
@@ -111,9 +128,11 @@ class PipelineMetricsRepository {
     [$periodSql, $params] = self::periodClause($period);
 
     // --- status counts + summed value per bucket (drives KPIs + status donut) ---
-    $sql = "SELECT bucket AS skey, COUNT(*) AS cnt, COALESCE(SUM(total_price), 0) AS val
+    $sql = "SELECT bucket AS skey, COUNT(*) AS cnt, COALESCE(SUM(total_price), 0) AS val,
+                   SUM(sources_sought = 0) AS sol_cnt
             FROM (
-              SELECT " . self::STATUS_CASE . " AS bucket, " . self::VALUE_EXPR . " AS total_price
+              SELECT " . self::STATUS_CASE . " AS bucket, " . self::VALUE_EXPR . " AS total_price,
+                     rfq.sources_sought
               FROM rfq" . self::SERVICES_JOIN . "
               WHERE rfq.deleted = 0 AND $periodSql
             ) t
@@ -122,10 +141,12 @@ class PipelineMetricsRepository {
 
     $counts = [];
     $values = [];
-    foreach (self::STATUSES as $s) { $counts[$s['key']] = 0; $values[$s['key']] = 0.0; }
+    $solicitationCounts = [];
+    foreach (self::STATUSES as $s) { $counts[$s['key']] = 0; $values[$s['key']] = 0.0; $solicitationCounts[$s['key']] = 0; }
     foreach ($rows as $r) {
       $counts[$r['skey']] = (int)$r['cnt'];
       $values[$r['skey']] = (float)$r['val'];
+      $solicitationCounts[$r['skey']] = (int)$r['sol_cnt'];
     }
 
     $sumKeys = function(array $map, array $keys) {
@@ -141,9 +162,10 @@ class PipelineMetricsRepository {
     $lostCount      = $sumKeys($counts, self::LOST_KEYS);
     $pendingCount   = $sumKeys($counts, self::PENDING_KEYS);
 
-    // Win/Loss math (feature report #5): denominator = regular SUBMITTED + AWARD + lost.
-    // Sources-sought is deliberately excluded; the three shares sum to 100%.
-    $winPending     = $counts['submitted']; // regular submitted, still awaiting a decision
+    // Win/Loss math (feature report #5): denominator = solicitation SUBMITTED + AWARD + lost.
+    // Sources Sought submissions are excluded from pending by flag (they're never won or
+    // lost on price); SS awards/losses stay counted, as before. The three shares sum to 100%.
+    $winPending     = $solicitationCounts['submitted'];
     $winDecided     = $awardedCount + $lostCount;
     $winDenominator = $winPending + $awardedCount + $lostCount;
     $winRate        = $winDenominator === 0 ? null : round($awardedCount / $winDenominator, 4);
@@ -175,6 +197,7 @@ class PipelineMetricsRepository {
 
     return [
       'period'    => ['mode' => $period['mode'] ?? 'year', 'year' => (int)$period['year'],
+                      'scope' => self::normalizeScope($period['scope'] ?? 'all'),
                       'quarter' => isset($period['quarter']) ? (int)$period['quarter'] : null,
                       'month' => isset($period['month']) ? (int)$period['month'] : null,
                       'label' => self::periodLabel($period)],
@@ -326,7 +349,7 @@ class PipelineMetricsRepository {
     $sql = "SELECT id, email_code, name, type_of_bid, total_price, issue_date, bucket
             FROM (
               SELECT rfq.id, rfq.email_code, rfq.name, rfq.type_of_bid, rfq.usuario_designado,
-                     rfq.type_of_contract,
+                     rfq.type_of_contract, rfq.sources_sought,
                      " . self::VALUE_EXPR . " AS total_price, rfq.issue_date, rfq.completado,
                      " . self::STATUS_CASE . " AS bucket
               FROM rfq" . self::SERVICES_JOIN . "
@@ -367,7 +390,8 @@ class PipelineMetricsRepository {
     }
     if ($type === 'winloss') {
       $k = $spec['key'] ?? '';
-      $keys = $k === 'won' ? self::WON_KEYS : ($k === 'pending' ? ['submitted'] : self::LOST_KEYS);
+      if ($k === 'pending') return "bucket = 'submitted' AND sources_sought = 0"; // mirrors getMetrics()' winPending
+      $keys = $k === 'won' ? self::WON_KEYS : self::LOST_KEYS;
       return "bucket IN (" . self::inClause($keys, 'w', $params) . ")";
     }
     if ($type === 'category') {

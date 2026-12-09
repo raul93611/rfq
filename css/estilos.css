@@ -2974,6 +2974,8 @@ h3.text-info.text-center .fa-exclamation-circle {
 .pm-periodbar-right { display: flex; align-items: center; gap: 8px; }
 .pm-mode-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--pm-ink-400); }
 .pm-period-divider { width: 1px; height: 22px; background: var(--pm-line); }
+.pm-show-group { display: inline-flex; align-items: center; gap: 8px; }
+.pm-periodbar-right { flex-wrap: wrap; }
 .pm-seg { display: inline-flex; background: var(--pm-navy-50); border: 1px solid var(--pm-line); border-radius: 9px; padding: 3px; }
 .pm-seg-btn {
   height: 30px; padding: 0 15px; border: 0; background: transparent; font: inherit;
@@ -3100,21 +3102,93 @@ h3.text-info.text-center .fa-exclamation-circle {
 @media (max-width: 1180px) { .pm-kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 900px) { .pm-grid { grid-template-columns: 1fr; } .pm-card-full { grid-column: auto; } }
 
-/* Sources Sought submit modal — choice cards */
-.ss-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ss-choice {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  padding: 14px; text-align: left; background: #fff; border: 1px solid #e3e7ee;
-  border-radius: 10px; cursor: pointer; font-family: 'Manrope', sans-serif; transition: all 0.14s;
+/* =========================================================================
+   Bid Triage + Sources Sought — bt-* namespace (shared pieces)
+   Quote-type switch (Solicitation | Sources Sought), the teal Sources Sought
+   badge, and the status pill. Used by New Quote, the Information drawer, the
+   quote header, the Sources Sought page and Bid Pipeline Metrics.
+   ========================================================================= */
+.bt-field { display: flex; flex-direction: column; gap: 6px; }
+.bt-seg {
+  display: inline-flex; align-self: flex-start; padding: 3px; gap: 2px;
+  background: #f4f6fa; border: 1px solid #e3e7ee; border-radius: 9px;
 }
-.ss-choice:hover { border-color: #cce8f5; background: #f6fbfe; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15,22,35,0.06); }
-.ss-choice-ico {
-  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
-  color: var(--c); background: color-mix(in srgb, var(--c) 12%, white);
+.bt-seg-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
+  font: inherit; font-family: 'Manrope', sans-serif; font-size: 12.5px; font-weight: 600; color: #5a6a7e;
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s;
 }
-.ss-choice-title { font-size: 13.5px; font-weight: 700; color: #0f1623; }
-.ss-choice-sub { font-size: 11.5px; color: #5a6a7e; line-height: 1.4; }
-@media (max-width: 520px) { .ss-choice-grid { grid-template-columns: 1fr; } }
+.bt-seg-btn:hover { color: #0f1623; }
+.bt-seg-btn:focus { outline: none; }
+.bt-seg-btn:focus-visible { outline: 2px solid #2db4e8; outline-offset: 1px; }
+.bt-seg-btn.is-active {
+  background: #fff; color: #0f1623;
+  box-shadow: 0 1px 2px rgba(15,22,35,0.10), 0 0 0 1px rgba(15,22,35,0.04);
+}
+.bt-seg-btn.is-ss.is-active { color: #0f766e; }
+.bt-seg-btn svg { flex-shrink: 0; }
+.bt-help { font-size: 11.5px; line-height: 1.4; color: #5a6a7e; display: flex; gap: 5px; align-items: flex-start; }
+.bt-help.is-ss { color: #0f766e; }
+
+/* teal Sources Sought badge — sits beside any stage status */
+.bt-ss-badge {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  height: 24px; padding: 0 9px; border-radius: 999px;
+  font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 700; color: #0f766e;
+  background: #e0f4f1; border: 1px solid #b5e3dc;
+}
+.bt-ss-badge-sm { height: 20px; padding: 0 7px; font-size: 11px; gap: 4px; }
+
+/* status pill (dot + tinted chip); --c is the bucket colour */
+.bt-pill {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: #2c3849;
+  background: color-mix(in srgb, var(--c) 12%, white);
+  border: 1px solid color-mix(in srgb, var(--c) 26%, white);
+}
+.bt-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+
+/* ---- Sources Sought page (ssl-*) ---- */
+.ssl-new-btn {
+  height: 34px; padding: 0 13px; border: 1px solid #e3e7ee; background: #fff; border-radius: 7px;
+  font-size: 12.5px; font-weight: 600; color: #2c3849; display: inline-flex; align-items: center;
+  transition: background .15s, border-color .15s;
+}
+.ssl-new-btn:hover, .ssl-new-btn:focus { background: #f4f6fa; color: #0f1623; }
+.ssl-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.ssl-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+  border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; cursor: pointer;
+  font-family: 'Manrope', sans-serif; font-size: 12.5px; font-weight: 600; color: #2c3849;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.ssl-chip:hover { background: #f4f6fa; }
+.ssl-chip:focus { outline: none; }
+.ssl-chip:focus-visible { outline: 2px solid #2db4e8; outline-offset: 1px; }
+.ssl-chip.is-on { border-color: #2c3849; background: #0f1623; color: #fff; }
+.ssl-chip-dot { width: 7px; height: 7px; border-radius: 50%; }
+.ssl-chip-n { font-size: 11px; font-weight: 700; color: #5a6a7e; font-variant-numeric: tabular-nums; }
+.ssl-chip.is-on .ssl-chip-n { color: #cdd5e1; }
+.ssl-card { border-radius: 12px; box-shadow: 0 1px 2px rgba(15,22,35,0.05); }
+.ssl-table { font-size: 13px; }
+.ssl-table thead th {
+  background: #fafbfd; white-space: nowrap; border-bottom: 1px solid #e3e7ee; border-top: 0;
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: #5a6a7e;
+}
+.ssl-table td { vertical-align: middle; color: #2c3849; white-space: nowrap; border-top: 1px solid #eef1f6; }
+.ssl-id { color: #1aa2dc; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ssl-mono { font-variant-numeric: tabular-nums; color: #5a6a7e; }
+.ssl-desc { max-width: 340px; overflow: hidden; text-overflow: ellipsis; color: #0f1623; font-weight: 500; }
+.ssl-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+.ssl-due-soon { color: #b45309; font-weight: 600; }
+.ssl-empty { padding: 48px 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; white-space: normal; }
+.ssl-empty-ico { width: 52px; height: 52px; border-radius: 14px; background: #f4f6fa; color: #7d8ba0; display: grid; place-items: center; margin-bottom: 6px; font-size: 20px; }
+.ssl-empty-title { font-size: 13.5px; font-weight: 700; color: #2c3849; }
+.ssl-empty-sub { font-size: 12px; color: #5a6a7e; }
+.ssl-empty-btn { margin-top: 8px; }
+@media (max-width: 768px) { .ssl-desc { max-width: 180px; } }
 
 /* =========================================================================
    Advanced Quote Search (Search Quotes page) — sq-* namespace
