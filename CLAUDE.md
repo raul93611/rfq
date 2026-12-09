@@ -6,6 +6,8 @@ All built; non-obvious ones detailed in `###` below.
 
 Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet · Pipeline Popup Comments
 
+Planned: Bid Triage + Sources Sought at Intake (`features/bid-triage-sources-sought-intake.md`)
+
 ## Environment
 
 PHP LAMP app in Docker (`docker-compose-lamp`), served at `http://localhost/rfq/`.
