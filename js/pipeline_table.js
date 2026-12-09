@@ -203,7 +203,7 @@ var PipelineTableView = (function () {
     return out;
   }
 
-  return { SCOPES: SCOPES, scopeKey: scopeKey, restoreScope: restoreScope, EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, storageKey: storageKey, serializeState: serializeState, restoreState: restoreState, SELECT_KEYS: SELECT_KEYS, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
+  return { scopeKey: scopeKey, restoreScope: restoreScope, EMPTY_FILTERS: EMPTY_FILTERS, esc: esc, storageKey: storageKey, serializeState: serializeState, restoreState: restoreState, SELECT_KEYS: SELECT_KEYS, countFilters: countFilters, nextSort: nextSort, buildQuery: buildQuery, rowHtml: rowHtml, emptyRowHtml: emptyRowHtml, commentBadgeHtml: commentBadgeHtml, commentsSectionHtml: commentsSectionHtml, msHead: msHead, msTextSummary: msTextSummary };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {

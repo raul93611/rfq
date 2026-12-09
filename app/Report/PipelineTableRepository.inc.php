@@ -120,8 +120,7 @@ class PipelineTableRepository {
     if ($expr === null) return 'id DESC';
     if ($col === 'status') {
       // Pipeline order, built from STATUSES so it can't drift. Keys are constants, not input.
-      $keys = array_map(fn($s) => "'" . $s['key'] . "'", PipelineMetricsRepository::STATUSES);
-      $expr = "FIELD($expr, " . implode(',', $keys) . ")";
+      $expr = PipelineMetricsRepository::statusOrderSql($expr);
     }
     $dir = strtolower((string)($sort['dir'] ?? '')) === 'desc' ? 'DESC' : 'ASC';
     return "$expr IS NULL, $expr $dir, id DESC";
@@ -147,7 +146,7 @@ class PipelineTableRepository {
    */
   private static function buildWhere(array $period, array $filters) {
     [$periodSql, $params] = self::periodClause($period);
-    $inner = ["rfq.deleted = 0", $periodSql];
+    $inner = ["rfq.deleted = 0", $periodSql . PipelineMetricsRepository::scopeSql($period['scope'] ?? 'all')];
 
     if (!empty($filters['quoteId'])) {
       $params[':qid'] = '%' . $filters['quoteId'] . '%';
@@ -259,9 +258,8 @@ class PipelineTableRepository {
     $col = "rfq.created_at";
     $mode = $period['mode'] ?? 'year';
 
-    $scope = PipelineMetricsRepository::scopeSql($period['scope'] ?? 'all');
     if ($mode === 'custom') {
-      $sql = "$col IS NOT NULL AND DATE($col) BETWEEN :cfrom AND :cto" . $scope;
+      $sql = "$col IS NOT NULL AND DATE($col) BETWEEN :cfrom AND :cto";
       return [$sql, [':cfrom' => (string)$period['from'], ':cto' => (string)$period['to']]];
     }
 
@@ -274,7 +272,7 @@ class PipelineTableRepository {
       $sql .= " AND MONTH($col) = :month";
       $params[':month'] = (int)$period['month'];
     }
-    return [$sql . $scope, $params];
+    return [$sql, $params];
   }
 
   private static function scalar($conexion, $sql, array $params) {

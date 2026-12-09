@@ -55,6 +55,11 @@ class PipelineMetricsRepository {
   /** Pipeline scope (Solicitation | Sources Sought quote type). Anything else = all. */
   const SCOPES = ['all', 'solicitation', 'sources_sought'];
 
+  /** FIELD() over the STATUSES order — sorts a bucket expression in pipeline order. Keys are constants. */
+  public static function statusOrderSql($expr) {
+    return "FIELD($expr, " . implode(',', array_map(fn($s) => "'" . $s['key'] . "'", self::STATUSES)) . ")";
+  }
+
   public static function normalizeScope($scope) {
     return in_array($scope, self::SCOPES, true) ? $scope : 'all';
   }
@@ -110,14 +115,17 @@ class PipelineMetricsRepository {
     return [$sql, $params];
   }
 
-  /** Human-readable period label (e.g. "Q2 2026", "March 2026", "2026"). */
+  /** Human-readable period label (e.g. "Q2 2026", "March 2026 · Sources Sought only"). */
   public static function periodLabel(array $period) {
     $months = ['', 'January', 'February', 'March', 'April', 'May', 'June',
                'July', 'August', 'September', 'October', 'November', 'December'];
     $mode = $period['mode'] ?? 'year';
-    if ($mode === 'quarter') return 'Q' . (int)$period['quarter'] . ' ' . (int)$period['year'];
-    if ($mode === 'month')   return ($months[(int)$period['month']] ?? '') . ' ' . (int)$period['year'];
-    return (string)(int)$period['year'];
+    if ($mode === 'quarter')    $label = 'Q' . (int)$period['quarter'] . ' ' . (int)$period['year'];
+    elseif ($mode === 'month')  $label = ($months[(int)$period['month']] ?? '') . ' ' . (int)$period['year'];
+    else                        $label = (string)(int)$period['year'];
+    $scopeLabels = ['solicitation' => 'Solicitations only', 'sources_sought' => 'Sources Sought only'];
+    $scope = self::normalizeScope($period['scope'] ?? 'all');
+    return isset($scopeLabels[$scope]) ? $label . ' · ' . $scopeLabels[$scope] : $label;
   }
 
   /**

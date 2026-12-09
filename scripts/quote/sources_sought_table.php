@@ -25,7 +25,10 @@ try {
 
   $quotes = RepositorioRfq::getSourcesSoughtQuotes($conexion, $start, $length, $search, $sort_column_index, $sort_direction, $status);
   $total_records = RepositorioRfq::getTotalSourcesSoughtQuotesCount($conexion);
-  $total_filtered_records = RepositorioRfq::getTotalFilteredSourcesSoughtQuotesCount($conexion, $search, $status);
+  // Unfiltered view (the default): the filtered count is the total, skip the second scan.
+  $total_filtered_records = ($search === '' && $status === '')
+    ? $total_records
+    : RepositorioRfq::getTotalFilteredSourcesSoughtQuotesCount($conexion, $search, $status);
 
   Conexion::cerrar_conexion();
 

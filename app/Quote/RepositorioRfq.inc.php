@@ -2,13 +2,18 @@
 class RepositorioRfq {
   /**
    * Comments that mean "still in progress" — a quote with one of these stays on its stage list
-   * (Created / Completed / Submitted / Award). Keep the array and the SQL fragment in step;
-   * go_back_button.inc.php reads the array.
+   * (Created / Completed / Submitted / Award). go_back_button.inc.php reads it too.
    */
   const IN_PROGRESS_COMMENTS = ['', 'No comments', 'Bid', 'Working on it'];
-  const IN_PROGRESS_COMMENTS_SQL = "rfq.comments IN ('', 'No comments', 'Bid', 'Working on it')";
+
+  /** `rfq.comments IN (...)` over IN_PROGRESS_COMMENTS (constant literals, no user input). */
+  private static function inProgressSql() {
+    return "rfq.comments IN ('" . implode("', '", self::IN_PROGRESS_COMMENTS) . "')";
+  }
   /** Channel lists hold solicitations only; Sources Sought quotes live on their own page. */
-  const CHANNEL_LIST_COND = 'rfq.sources_sought = 0 AND ' . self::IN_PROGRESS_COMMENTS_SQL;
+  private static function channelListCond() {
+    return 'rfq.sources_sought = 0 AND ' . self::inProgressSql();
+  }
 
   public static function insertar_cotizacion($conexion, $cotizacion) {
     $cotizacion_insertada = false;
@@ -231,7 +236,7 @@ class RepositorioRfq {
         rfq.completado = 0 AND 
         rfq.status = 0 AND 
         rfq.award = 0 
-        AND ' . self::CHANNEL_LIST_COND . ' AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY ' . $sort_column . ' ' . $sort_direction . ' LIMIT ' . $start . ', ' . $length;
         $sentencia = $conexion->prepare($sql);
@@ -258,7 +263,7 @@ class RepositorioRfq {
         completado = 0 AND 
         status = 0 AND 
         award = 0 
-        AND ' . self::CHANNEL_LIST_COND . '';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -281,7 +286,7 @@ class RepositorioRfq {
         completado = 0 AND 
         rfq.status = 0 AND 
         award = 0 
-        AND ' . self::CHANNEL_LIST_COND . ' AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -333,7 +338,7 @@ class RepositorioRfq {
         rfq.completado = 1 AND
         rfq.status = 0 AND
         rfq.award = 0 
-        AND " . self::CHANNEL_LIST_COND . " AND 
+        AND " . self::channelListCond() . " AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY $sort_column $sort_direction LIMIT $start, $length";
         $sentencia = $conexion->prepare($sql);
@@ -360,7 +365,7 @@ class RepositorioRfq {
         completado = 1 AND 
         status = 0 AND 
         award = 0 
-        AND ' . self::CHANNEL_LIST_COND . '';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -383,7 +388,7 @@ class RepositorioRfq {
         completado = 1 AND 
         rfq.status = 0 AND 
         award = 0 
-        AND ' . self::CHANNEL_LIST_COND . ' AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -435,7 +440,7 @@ class RepositorioRfq {
         rfq.completado = 1 AND
         rfq.status = 1 AND
         rfq.award = 0 
-        AND " . self::CHANNEL_LIST_COND . " AND 
+        AND " . self::channelListCond() . " AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY $sort_column $sort_direction LIMIT $start, $length";
         $sentencia = $conexion->prepare($sql);
@@ -462,7 +467,7 @@ class RepositorioRfq {
         completado = 1 AND 
         status = 1 AND 
         award = 0 
-        AND ' . self::CHANNEL_LIST_COND . '';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -485,7 +490,7 @@ class RepositorioRfq {
         completado = 1 AND 
         rfq.status = 1 AND 
         award = 0 
-        AND ' . self::CHANNEL_LIST_COND . ' AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -540,7 +545,7 @@ class RepositorioRfq {
         rfq.fullfillment = 0 AND
         rfq.invoice = 0 AND
         rfq.submitted_invoice = 0
-        AND " . self::CHANNEL_LIST_COND . " AND 
+        AND " . self::channelListCond() . " AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY $sort_column $sort_direction LIMIT $start, $length";
         $sentencia = $conexion->prepare($sql);
@@ -570,7 +575,7 @@ class RepositorioRfq {
         rfq.fullfillment = 0 AND
         rfq.invoice = 0 AND
         rfq.submitted_invoice = 0
-        AND ' . self::CHANNEL_LIST_COND . '';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -596,7 +601,7 @@ class RepositorioRfq {
         rfq.fullfillment = 0 AND
         rfq.invoice = 0 AND
         rfq.submitted_invoice = 0
-        AND ' . self::CHANNEL_LIST_COND . ' AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -1200,7 +1205,9 @@ class RepositorioRfq {
   }
 
   // --- Sources Sought (quote-type flag set at intake; every in-progress stage, created → invoice) ---
-  const COND_SOURCES_SOUGHT = 'rfq.sources_sought = 1 AND ' . self::IN_PROGRESS_COMMENTS_SQL;
+  private static function sourcesSoughtCond() {
+    return 'rfq.sources_sought = 1 AND ' . self::inProgressSql();
+  }
 
   /** Sortable columns of the Sources Sought table, by DataTables column index. */
   const SOURCES_SOUGHT_SORT = [
@@ -1213,14 +1220,14 @@ class RepositorioRfq {
    * $status (a STATUSES key) filters on the bucket; anything else means no status filter.
    */
   private static function sourcesSoughtSql($search, $status, array &$params) {
-    $where = 'rfq.deleted = 0 AND ' . self::COND_SOURCES_SOUGHT;
+    $where = 'rfq.deleted = 0 AND ' . self::sourcesSoughtCond();
     if ($search !== null && $search !== '') {
-      $params[':search'] = '%' . $search . '%';
+      $params[':search'] = self::likeSearchTerm($search);
       $where .= ' AND (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.email_code LIKE :search
         OR rfq.name LIKE :search OR rfq.client LIKE :search OR rfq.type_of_bid LIKE :search)';
     }
     $sql = 'SELECT rfq.id, rfq.created_at, rfq.name, rfq.client, rfq.email_code, rfq.type_of_bid, rfq.end_date,
-        STR_TO_DATE(NULLIF(rfq.end_date, \'\'), \'%m/%d/%Y %H:%i\') AS end_date_sort,
+        ' . PipelineTableRepository::END_DATE_EXPR . ' AS end_date_sort,
         usuarios.nombre_usuario, ' . PipelineMetricsRepository::STATUS_CASE . ' AS status_key
       FROM rfq
       LEFT JOIN usuarios ON rfq.usuario_designado = usuarios.id
@@ -1246,7 +1253,7 @@ class RepositorioRfq {
     $sql = self::sourcesSoughtSql($search, $status, $params);
     if ((int)$sort_column_index === 5) {
       // Status sorts in pipeline order (STATUSES), like the pipeline table. Keys are constants.
-      $order = 'FIELD(status_key, ' . implode(',', array_map(fn($s) => "'" . $s['key'] . "'", PipelineMetricsRepository::STATUSES)) . ')';
+      $order = PipelineMetricsRepository::statusOrderSql('status_key');
     } else {
       $order = self::SOURCES_SOUGHT_SORT[(int)$sort_column_index] ?? 'id';
     }
@@ -1272,7 +1279,7 @@ class RepositorioRfq {
     }, $rows);
   }
   public static function getTotalSourcesSoughtQuotesCount($conexion) {
-    return self::countQuotesByCondition($conexion, self::COND_SOURCES_SOUGHT);
+    return self::getTotalFilteredSourcesSoughtQuotesCount($conexion, '');
   }
   public static function getTotalFilteredSourcesSoughtQuotesCount($conexion, $search, $status = '') {
     $params = [];
@@ -2357,10 +2364,6 @@ class RepositorioRfq {
     return $rfq_editado;
   }
 
-  /**
-   * Records the Sources Sought submission sub-type captured at submit time.
-   * Used by the Bid Pipeline Metrics dashboard; excluded from win/loss math.
-   */
   public static function check_completed($conexion, $id_rfq) {
     $rfq_editado = false;
     if (isset($conexion)) {

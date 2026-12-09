@@ -80,7 +80,6 @@
           $qt_id = 'cl_quote_type';
           include 'forms/quote/templates/quote_type_switch.inc.php';
           ?>
-          <input type="hidden" name="sources_sought_original" value="<?= (int)$quote->getSourcesSought(); ?>">
         </div>
         <?php
         $ps_solicitation = (string)$quote->getSolicitationNumber();

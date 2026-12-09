@@ -33,8 +33,6 @@ $m = PipelineMetricsRepository::getMetrics($conexion, $period);
 Conexion::cerrar_conexion();
 
 $label = PipelineMetricsRepository::periodLabel($period);
-$scopeNames = ['solicitation' => 'Solicitations only', 'sources_sought' => 'Sources Sought only'];
-if (isset($scopeNames[$period['scope']])) $label .= ' · ' . $scopeNames[$period['scope']];
 
 $spreadsheet = new Spreadsheet();
 $spreadsheet->removeSheetByIndex(0);

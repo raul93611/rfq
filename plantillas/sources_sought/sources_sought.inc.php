@@ -1,8 +1,9 @@
 <?php
 // Sources Sought page (features/bid-triage-sources-sought-intake.md): every quote whose type is
 // Sources Sought, at every in-progress stage. Kept out of the channel lists and win/loss.
-$ss_statuses = array_values(array_filter(PipelineMetricsRepository::STATUSES,
-  fn($s) => in_array($s['key'], ['tbd', 'bid_decision', 'working_on_it', 'completed', 'submitted', 'award'], true)));
+// Chips: the in-progress buckets plus Award, in pipeline order.
+$ss_keys = array_merge(PipelineMetricsRepository::PENDING_KEYS, PipelineMetricsRepository::WON_KEYS);
+$ss_statuses = array_values(array_filter(PipelineMetricsRepository::STATUSES, fn($s) => in_array($s['key'], $ss_keys, true)));
 $ss_counts = RepositorioRfq::getSourcesSoughtStatusCounts(Conexion::obtener_conexion());
 $ss_total = array_sum($ss_counts);
 ?>

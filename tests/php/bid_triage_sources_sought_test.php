@@ -17,6 +17,7 @@ require_once $root . 'app/Bootstrap/Conexion.inc.php';
 require_once $root . 'app/Quote/Rfq.inc.php';
 require_once $root . 'app/Quote/RepositorioRfq.inc.php';
 require_once $root . 'app/Report/PipelineMetricsRepository.inc.php';
+require_once $root . 'app/Report/PipelineTableRepository.inc.php';
 
 $pass = 0; $fail = 0;
 function check($label, $expected, $actual) {
@@ -85,9 +86,6 @@ try {
     check("$stage filtered count matches", count($expected), $filtered);
     check("$stage list has no SS quote", [], array_values(array_intersect($got, array_values($ids[$stage]['ss']))));
   }
-
-  $sqlList = "rfq.comments IN (" . implode(', ', array_map(fn($c) => "'$c'", RepositorioRfq::IN_PROGRESS_COMMENTS)) . ")";
-  check('IN_PROGRESS_COMMENTS_SQL mirrors IN_PROGRESS_COMMENTS', $sqlList, RepositorioRfq::IN_PROGRESS_COMMENTS_SQL);
 
   echo "[Sources Sought page]\n";
   $ssRows = RepositorioRfq::getSourcesSoughtQuotes($conexion, 0, 1000, '', 0, 'asc');
