@@ -4,9 +4,7 @@
 
 All built; non-obvious ones detailed in `###` below.
 
-Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet · Pipeline Popup Comments
-
-Planned: Bid Triage + Sources Sought at Intake (`features/bid-triage-sources-sought-intake.md`)
+Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet · Pipeline Popup Comments · Bid Triage + Sources Sought at Intake
 
 ## Environment
 
@@ -29,7 +27,7 @@ Local CSS/JS go through `asset_url('js/file.js')`, never bare `RUTA_CSS`/`RUTA_J
 
 **Routes:** constants in [app/Bootstrap/routes.inc.php](app/Bootstrap/routes.inc.php) + a `case` in `index.php`.
 
-**Quote status flow:** `Rfq` Created → Completed → Submitted → Award → Fulfillment → Invoice (terminal). `comments` encodes No Bid / Cancelled / Not submitted / Working on it. `Rfq::getSheetStatus()` is the canonical bucket logic (historical name — keep it). **`rfq.name` (Description) is stored raw** (`trim()` only), escaped at render.
+**Quote status flow:** `Rfq` Created → Completed → Submitted → Award → Fulfillment → Invoice (terminal). `comments` encodes No Bid / Cancelled / Not submitted / Working on it / Bid ("we'll work it"). `Rfq::getSheetStatus()` is the canonical bucket logic (historical name — keep it). **`rfq.name` (Description) is stored raw** (`trim()` only), escaped at render.
 
 ### Unified Audit Trail
 
@@ -42,6 +40,10 @@ Sync-group types: `partner_link/unlink/sync_in/removed`, plus legacy sheet types
 ### Pipeline Metrics, Table View, Annual Awards, Advanced Search
 
 All aggregation is **SQL**, never loaded `Rfq` objects. Cohort date is `rfq.created_at`. `PipelineMetricsRepository::STATUS_CASE` must mirror `Rfq::getSheetStatus()` (11 buckets); every consumer reads `STATUSES` dynamically. Win/loss denominator = submitted+award+lost, sources-sought excluded; dollar value = product total **+ services subtotal**. Table view: server-paginated, filters AND-combined (Status / Type of Bid / Designated User are `buildMultiSelect()` checkbox widgets → `statuses[]`/`bidTypes[]`/`users[]`, OR within each), sort only via the `SORT_COLUMNS` whitelist (Internal Due Date / End Date / Status headers — Status = `FIELD()` over `STATUSES` order, built in `orderBy()`; undated last both ways, `id DESC` tiebreak; not a filter, Clear keeps it), a blank date never matches once a bound is set, no quote watchers (removed deliberately). Filters + sort persist per user in `localStorage` (`rfq.pipelineTable.v1.{PM_CONFIG.userId}`, saved in `onFilterChange()`/`onSortHeader()`, restored in `ensureReady()` via `restoreState()`, which prunes values the page can no longer show); the Charts|Table choice persists too (`rfq.pipelineView.v1.{userId}`, `pipeline_metrics.js` `applyView()`); period and page are not persisted. Keep `PipelineTableView` cells in step with the 18-col `<thead>`. Popup comments: `quote/get_quote_comments/{id}` (session-checked, `RepositorioComment::thread_for_rfq()`, oldest first); the 💬 badge lives inside the Quote ID cell (no new column); after posting, the thread reloads and `setRowCommentCount()` re-renders the row — no "Comment posted" toast. `rfq.end_date` is a `VARCHAR` `MM/DD/YYYY HH:mm` — needs `STR_TO_DATE(NULLIF(end_date,''),'%m/%d/%Y %H:%i')`. Drill-down `byUser` needs `usuario_designado` in `getDrillDown()`'s inner SELECT. Annual Awards count by **award date** (`fecha_award`), not issue date, on purpose. Advanced Search reuses `STATUS_CASE` verbatim. Every search term (basic, advanced, invoices) goes through `RepositorioRfq::likeSearchTerm()` (pasted dashes/NBSP/curly quotes → ASCII); search methods rethrow so the endpoint returns `{error}` JSON.
+
+### Bid Triage + Sources Sought
+
+**Sources Sought is a quote-type flag (`rfq.sources_sought`), never a status.** Set only at intake: New Quote + Information drawer (`quote_type_switch.inc.php`, posts `sources_sought=0|1`, `Rfq::normalizeSourcesSought`; `save_information()` keeps the flag when the field is absent; a flip reloads the page). The Submit save never touches it. `RepositorioRfq::IN_PROGRESS_COMMENTS` (`'' / No comments / Bid / Working on it`) gates all 12 channel-list queries (which also require `sources_sought = 0`), the SS page (`sources_sought = 1`, every stage) and the Back button. Buckets: `bid_decision` = comment Bid (label "Bid"), `completed` = `completado=1` (ex-"bid"); no `submitted_ss`. Win/loss pending excludes SS **by flag** (`sol_cnt`); SS awards/losses still count. Pipeline scope (`all|solicitation|sources_sought`, `normalizeScope`/`scopeSql`) goes on the period object to every metrics/table/drill/export query, persisted as `rfq.pipelineScope.v1.{userId}`, untouched by Clear. Partner slugs: `completed`, `bid` (provisional).
 
 ### Quote Edit drawer (Checklist / Information / Documents)
 
