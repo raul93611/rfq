@@ -74,6 +74,13 @@
             </select>
           </div>
         </div>
+        <div class="form-group">
+          <?php
+          $qt_value = (int)$quote->getSourcesSought();
+          $qt_id = 'cl_quote_type';
+          include 'forms/quote/templates/quote_type_switch.inc.php';
+          ?>
+        </div>
         <?php
         $ps_solicitation = (string)$quote->getSolicitationNumber();
         $ps_share = (int)$quote->getShareWithPartner() === 1;
@@ -140,6 +147,7 @@
             <label for="comments">Comments</label>
             <select id="comments" class="form-control form-control-sm" name="comments">
               <option <?= $quote->obtener_comments() == 'No comments'                      ? 'selected' : ''; ?>>No comments</option>
+              <option <?= $quote->obtener_comments() == 'Bid'                              ? 'selected' : ''; ?>>Bid</option>
               <option <?= $quote->obtener_comments() == 'Working on it'                    ? 'selected' : ''; ?>>Working on it</option>
               <option <?= $quote->obtener_comments() == 'QuickBooks'                       ? 'selected' : ''; ?>>QuickBooks</option>
               <option <?= $quote->obtener_comments() == 'No Bid'                           ? 'selected' : ''; ?>>No Bid</option>

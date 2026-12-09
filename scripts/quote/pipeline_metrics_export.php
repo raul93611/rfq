@@ -20,6 +20,8 @@ $mode = in_array($mode, ['year', 'quarter', 'month'], true) ? $mode : 'year';
 $period = ['mode' => $mode, 'year' => (int)($_GET['year'] ?? date('Y'))];
 if ($mode === 'quarter') $period['quarter'] = max(1, min(4, (int)($_GET['quarter'] ?? 1)));
 if ($mode === 'month')   $period['month']   = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
+// Quote-type scope (all | solicitation | sources_sought); anything else = all.
+$period['scope'] = PipelineMetricsRepository::normalizeScope($_GET['scope'] ?? 'all');
 
 $chart = $_GET['chart'] ?? 'all';
 $valid = ['status', 'winloss', 'awards', 'submitted', 'pricing', 'byUser'];
@@ -89,6 +91,10 @@ foreach ($which as $key) {
     $addSheet('Status Distribution', ['Status', 'Count', 'Value'], $rows);
   } elseif ($key === 'winloss') {
     $wl = $m['winLoss'];
+    if ($period['scope'] === 'sources_sought') {
+      $addSheet('Win-Loss', ['Outcome', 'Count'], [["Win/loss doesn't apply to Sources Sought", '']]);
+      continue;
+    }
     $rows = array_map(fn($s) => [$s['label'], $s['count']], $wl['series']);
     $rows[] = ['Denominator (excl. sources sought)', $wl['denominator']];
     $rows[] = ['Win rate', $m['winRate'] === null ? 'N/A' : round($m['winRate'] * 100) . '%'];

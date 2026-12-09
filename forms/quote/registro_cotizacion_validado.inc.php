@@ -38,6 +38,14 @@
     </div>
   </div>
 
+  <div class="form-group">
+    <?php
+    $qt_value = Rfq::normalizeSourcesSought($_POST['sources_sought'] ?? 0);
+    $qt_id = 'quote_type';
+    include 'forms/quote/templates/quote_type_switch.inc.php';
+    ?>
+  </div>
+
   <?php
   $ps_solicitation = $_POST['solicitation_number'] ?? '';
   $ps_share = isset($_POST['share_with_partner']);

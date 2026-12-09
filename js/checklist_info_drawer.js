@@ -147,6 +147,7 @@
   if (confirmDiscardBtn) confirmDiscardBtn.addEventListener('click', function () {
     if (checklistForm) restoreForm(checklistForm, savedSnapshots.checklist);
     if (informationForm) restoreForm(informationForm, savedSnapshots.information);
+    if (informationForm && window.QuoteTypeSwitch) window.QuoteTypeSwitch.syncAll(informationForm);
     hideError('checklist');
     hideError('information');
     confirmOverlay.style.display = 'none';
@@ -273,6 +274,11 @@
           }
           if (result.data.partner && window.PartnerShare) {
             window.PartnerShare.repaint(result.data.partner);
+          }
+          // Quote type flipped: the header badge, Back button and stage lists all follow it —
+          // reload rather than repaint each one.
+          if (result.data.quoteTypeChanged) {
+            setTimeout(function () { window.location.reload(); }, 800);
           }
         } else {
           var failMsg = (result.data && result.data.message) || 'Could not save. Please try again.';

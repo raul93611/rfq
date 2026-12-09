@@ -110,23 +110,31 @@ try {
     'status' => 1, 'completado' => 1, 'sources_sought' => 1, 'total_price' => 90,
     'fecha_submitted' => '2099-03-25',
   ]);
+  // priced, not submitted -> Completed (was "Bid" in the pipeline)
+  $ids['priced'] = insertQuote($conexion, ['completado' => 1, 'created_at' => '2099-08-01 00:00:00', 'state' => 'NV']);
+  // comment Bid -> Bid
+  $ids['bidc'] = insertQuote($conexion, ['comments' => 'Bid', 'created_at' => '2099-08-02 00:00:00', 'state' => 'NV']);
   // deleted quote — must never appear
   insertQuote($conexion, ['deleted' => 1]);
 
   echo "[Isolation / no filters]\n";
-  check('client marker alone matches the 5 live test quotes', 5, advCount($conexion, '', f()));
-  check('deleted quotes are excluded', 5, count(advRows($conexion, '', f())));
+  check('client marker alone matches the 7 live test quotes', 7, advCount($conexion, '', f()));
+  check('deleted quotes are excluded', 7, count(advRows($conexion, '', f())));
 
   echo "[Status filter]\n";
   check('single status: award', 1, advCount($conexion, '', f(['statuses' => ['award']])));
   $rows = advRows($conexion, '', f(['statuses' => ['award']]));
   check('award row carries derived_status', 'award', $rows[0]['derived_status'] ?? null);
-  check('multi-select is a union (submitted+submitted_ss)', 2, advCount($conexion, '', f(['statuses' => ['submitted', 'submitted_ss']])));
+  check('submitted includes the submitted SS quote', 2, advCount($conexion, '', f(['statuses' => ['submitted']])));
+  check('multi-select is a union (submitted+award)', 3, advCount($conexion, '', f(['statuses' => ['submitted', 'award']])));
+  check('submitted_ss is no longer a status (ignored)', 7, advCount($conexion, '', f(['statuses' => ['submitted_ss']])));
+  check('Completed returns the old "Bid" (priced) quotes', [$ids['priced']], array_map('intval', array_column(advRows($conexion, '', f(['statuses' => ['completed']])), 'id')));
+  check('Bid returns the Bid-comment quote', [$ids['bidc']], array_map('intval', array_column(advRows($conexion, '', f(['statuses' => ['bid_decision']])), 'id')));
   check('status no_bid', 1, advCount($conexion, '', f(['statuses' => ['no_bid']])));
   check('status tbd', 1, advCount($conexion, '', f(['statuses' => ['tbd']])));
 
   echo "[Simple field filters]\n";
-  check('bid type IT', 4, advCount($conexion, '', f(['bid_type' => 'IT'])));  // award + nobid + tbd + ss
+  check('bid type IT', 6, advCount($conexion, '', f(['bid_type' => 'IT'])));  // award + nobid + tbd + ss
   check('bid type Services', 1, advCount($conexion, '', f(['bid_type' => 'Services'])));
   check('contract type GSA Schedule', 1, advCount($conexion, '', f(['contract_type' => 'GSA Schedule'])));
   check('designated user', 1, advCount($conexion, '', f(['user' => '999999'])));
@@ -134,14 +142,14 @@ try {
 
   echo "[Date range]\n";
   check('created range May–Jun', 2, advCount($conexion, '', f(['date_from' => '2099-05-01', 'date_to' => '2099-06-30'])));
-  check('created from-only', 3, advCount($conexion, '', f(['date_from' => '2099-05-01'])));
+  check('created from-only', 5, advCount($conexion, '', f(['date_from' => '2099-05-01'])));
   check('submitted field: NULLs excluded', 3, advCount($conexion, '', f(['date_field' => 'submitted', 'date_from' => '2099-01-01'])));
   check('awarded field: only the award', 1, advCount($conexion, '', f(['date_field' => 'awarded', 'date_from' => '2099-01-01'])));
   check('inverted date range is empty, not an error', 0, advCount($conexion, '', f(['date_from' => '2099-12-31', 'date_to' => '2099-01-01'])));
 
   echo "[Price range — product + services]\n";
   check('min 150 includes the 100+50 award (services join)', 3, advCount($conexion, '', f(['price_min' => '150'])));
-  check('max 100 (0, 90 rows)', 2, advCount($conexion, '', f(['price_max' => '100'])));
+  check('max 100 (0, 90, priced, bid rows)', 4, advCount($conexion, '', f(['price_max' => '100'])));
   check('inverted price range is empty, not an error', 0, advCount($conexion, '', f(['price_min' => '1000', 'price_max' => '10'])));
   $rows = advRows($conexion, '', f(['statuses' => ['award']]));
   check('row total_price = product + services', 150.0, (float)$rows[0]['total_price']);
@@ -153,16 +161,16 @@ try {
 
   echo "[Pagination + ordering]\n";
   $rows = advRows($conexion, '', f());
-  check('default order id desc (newest first)', $ids['ss'], (int)$rows[0]['id']);
+  check('default order id desc (newest first)', $ids['bidc'], (int)$rows[0]['id']);
   $page = RepositorioRfq::getAdvancedSearchedQuotes($conexion, 0, 2, 0, 'desc', '', f());
   check('LIMIT respected', 2, count($page));
 
   echo "[Row shape]\n";
-  $row = advRows($conexion, '', f(['statuses' => ['submitted_ss']]))[0];
+  $row = advRows($conexion, '', f(['statuses' => ['submitted']]))[0];
   foreach (['id', 'email_code', 'contract_number', 'nombre_usuario', 'type_of_bid', 'comments', 'total_price', 'derived_status'] as $k) {
     check("row has '$k'", true, array_key_exists($k, $row));
   }
-  check('ss row derived_status', 'submitted_ss', $row['derived_status']);
+  check('submitted row derived_status', 'submitted', $row['derived_status']);
 } finally {
   $conexion->rollBack();
 }

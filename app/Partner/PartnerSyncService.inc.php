@@ -38,8 +38,8 @@ class PartnerSyncService {
   const INBOUND_STATUS = ['no_bid' => 'No Bid', 'cancelled' => 'Cancelled', 'not_submitted' => 'Not submitted'];
 
   const STATUS_SLUGS = [
-    'TBD' => 'tbd', 'WORKING ON IT' => 'working_on_it', 'BID' => 'bid', 'NO BID' => 'no_bid',
-    'SUBMITTED' => 'submitted', 'SUBMITTED-SOURCES SOUGHT' => 'submitted_ss', 'AWARD' => 'award',
+    'TBD' => 'tbd', 'BID' => 'bid', 'WORKING ON IT' => 'working_on_it', 'COMPLETED' => 'completed',
+    'NO BID' => 'no_bid', 'SUBMITTED' => 'submitted', 'AWARD' => 'award',
     'NO AWARD-PRICING' => 'no_award_pricing', 'NO AWARD-TECHNICAL' => 'no_award_technical',
     'CANCELLED' => 'cancelled', 'NOT SUBMITTED' => 'not_submitted',
   ];

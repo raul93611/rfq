@@ -21,6 +21,8 @@ $mode = in_array($mode, ['year', 'quarter', 'month'], true) ? $mode : 'year';
 $period = ['mode' => $mode, 'year' => (int)($_GET['year'] ?? date('Y'))];
 if ($mode === 'quarter') $period['quarter'] = max(1, min(4, (int)($_GET['quarter'] ?? 1)));
 if ($mode === 'month')   $period['month']   = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
+// Quote-type scope (all | solicitation | sources_sought); anything else = all.
+$period['scope'] = PipelineMetricsRepository::normalizeScope($_GET['scope'] ?? 'all');
 
 $spec = ['type' => $_GET['type'] ?? ''];
 foreach (['key', 'bucket', 'category', 'user'] as $k) {

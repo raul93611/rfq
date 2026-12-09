@@ -117,6 +117,7 @@ function createAndInsertQuote($validador, $usuario_designado) {
     // Whitelisted by Rfq (anything outside the option list is stored as NULL).
     'letter_of_intent' => $_POST['letter_of_intent'] ?? null,
     'submission_method'=> $_POST['submission_method'] ?? null,
+    'sources_sought'   => Rfq::normalizeSourcesSought($_POST['sources_sought'] ?? 0),
   ]);
 
   // Insert quote and retrieve ID

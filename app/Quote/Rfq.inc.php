@@ -767,7 +767,7 @@ class Rfq {
    * Rfq into PHP. This method is kept for per-row consistency (e.g. drill-down rows).
    *
    * Order matters: the No Award buckets are checked before SUBMITTED because a lost
-   * bid was itself submitted (status = 1); sources-sought is a sub-type of SUBMITTED.
+   * bid was itself submitted (status = 1). Sources Sought is a quote-type flag, not a bucket.
    */
   public function getSheetStatus() {
     $no_bid_comments = ['No Bid', 'Manufacturer in the Bid', 'Expired due date', 'Supplier did not provide a quote', 'Others'];
@@ -781,7 +781,7 @@ class Rfq {
       return 'NO AWARD-TECHNICAL';
     }
     if ($this->status == 1) {
-      return $this->sources_sought ? 'SUBMITTED-SOURCES SOUGHT' : 'SUBMITTED';
+      return 'SUBMITTED';
     }
     if ($this->comments === 'Not submitted') {
       return 'NOT SUBMITTED';
@@ -793,16 +793,24 @@ class Rfq {
       return 'NO BID';
     }
     if ($this->completado == 1) {
-      return 'BID';
+      return 'COMPLETED';
     }
     if ($this->comments === 'Working on it') {
       return 'WORKING ON IT';
+    }
+    if ($this->comments === 'Bid') {
+      return 'BID';
     }
     return 'TBD';
   }
 
   public function getSourcesSought() {
     return $this->sources_sought;
+  }
+
+  /** Quote type posted by New Quote / the Information drawer: strictly 1 = Sources Sought, else 0 (Solicitation). */
+  public static function normalizeSourcesSought($value) {
+    return ($value === 1 || $value === '1') ? 1 : 0;
   }
 
   public function obtener_pop_start_date() {

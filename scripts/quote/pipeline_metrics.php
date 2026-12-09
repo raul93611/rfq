@@ -1,7 +1,7 @@
 <?php
 /**
  * JSON: full Bid Pipeline Metrics payload for a period.
- * Params (GET): mode=year|quarter|month, year, quarter(1-4), month(1-12).
+ * Params (GET): mode=year|quarter|month, year, quarter(1-4), month(1-12), scope=all|solicitation|sources_sought.
  */
 if (!ControlSesion::sesion_iniciada()) {
   http_response_code(401);
@@ -21,6 +21,8 @@ if ($mode === 'quarter') {
 if ($mode === 'month') {
   $period['month'] = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
 }
+// Quote-type scope (all | solicitation | sources_sought); anything else = all.
+$period['scope'] = PipelineMetricsRepository::normalizeScope($_GET['scope'] ?? 'all');
 
 try {
   Conexion::abrir_conexion();

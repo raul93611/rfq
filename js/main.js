@@ -558,7 +558,7 @@ $(document).ready(function () {
     ],
   });
 
-  // Shared renderers for the Sources Sought / No Award tables
+  // Shared renderers for the No Award table
   const renderQuoteIdLink = function (data, type) {
     return type === 'display' ? `<a href="/rfq/perfil/quote/editar_cotizacion/${data}">${data}</a>` : data;
   };
@@ -568,18 +568,7 @@ $(document).ready(function () {
       : data;
   };
 
-  // Initialize DataTable for #sources_sought_table
-  initializeDataTable('#sources_sought_table', {
-    ajax: { url: '/rfq/quote/sources_sought_table', type: 'POST' },
-    order: [[0, 'desc']],
-    columns: [
-      { data: 'id', render: renderQuoteIdLink },
-      { data: 'nombre_usuario' },
-      { data: 'email_code' },
-      { data: 'type_of_bid' },
-      { data: 'options', orderable: false, render: renderOpenButton },
-    ],
-  });
+  // #sources_sought_table has its own controller (js/sources_sought_page.js: status chips + pills).
 
   // Initialize DataTable for #no_award_table
   initializeDataTable('#no_award_table', {

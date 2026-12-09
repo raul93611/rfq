@@ -25,6 +25,8 @@ if ($mode === 'custom') {
   $period['from'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-01-01');
   $period['to']   = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '')   ? $_GET['to']   : date('Y-12-31');
 }
+// Quote-type scope (all | solicitation | sources_sought); anything else = all.
+$period['scope'] = PipelineMetricsRepository::normalizeScope($_GET['scope'] ?? 'all');
 
 $statuses = $_GET['statuses'] ?? [];
 if (!is_array($statuses)) $statuses = [$statuses];

@@ -1,10 +1,25 @@
 <?php
 class RepositorioRfq {
+  /**
+   * Comments that mean "still in progress" — a quote with one of these stays on its stage list
+   * (Created / Completed / Submitted / Award). go_back_button.inc.php reads it too.
+   */
+  const IN_PROGRESS_COMMENTS = ['', 'No comments', 'Bid', 'Working on it'];
+
+  /** `rfq.comments IN (...)` over IN_PROGRESS_COMMENTS (constant literals, no user input). */
+  private static function inProgressSql() {
+    return "rfq.comments IN ('" . implode("', '", self::IN_PROGRESS_COMMENTS) . "')";
+  }
+  /** Channel lists hold solicitations only; Sources Sought quotes live on their own page. */
+  private static function channelListCond() {
+    return 'rfq.sources_sought = 0 AND ' . self::inProgressSql();
+  }
+
   public static function insertar_cotizacion($conexion, $cotizacion) {
     $cotizacion_insertada = false;
     if (isset($conexion)) {
       try {
-        $sql = 'INSERT INTO rfq(id_usuario, usuario_designado, canal, email_code, type_of_bid, issue_date, end_date, status, completado, total_cost, total_price, comments, award, fecha_completado, fecha_submitted, fecha_award, payment_terms, address, ship_to, expiration_date, ship_via, taxes, profit, additional, shipping, shipping_cost, fullfillment, fulfillment_date, contract_number, fulfillment_profit, services_fulfillment_profit, total_fulfillment, total_services_fulfillment, invoice, invoice_date, multi_year_project, submitted_invoice, submitted_invoice_date, fulfillment_pending, fulfillment_shipping_cost, fulfillment_shipping, type_of_contract, net30_fulfillment, sales_commission, city, zip_code, state, client, reference_url, priority, name, site_visit, resumes, qa_deadline, internal_due_date, qa, letter_of_intent, submission_method) VALUES(:id_usuario, :usuario_designado, :canal, :email_code, :type_of_bid, :issue_date, :end_date, :status, :completado, :total_cost, :total_price, :comments, :award, :fecha_completado, :fecha_submitted, :fecha_award, :payment_terms, :address, :ship_to, :expiration_date, :ship_via, :taxes, :profit, :additional, :shipping, :shipping_cost, :fullfillment, :fulfillment_date, :contract_number, :fulfillment_profit, :services_fulfillment_profit, :total_fulfillment, :total_services_fulfillment, :invoice, :invoice_date, :multi_year_project, :submitted_invoice, :submitted_invoice_date, :fulfillment_pending, :fulfillment_shipping_cost, :fulfillment_shipping, :type_of_contract, :net30_fulfillment, :sales_commission, :city, :zip_code, :state, :client, :reference_url, :priority, :name, :site_visit, :resumes, STR_TO_DATE(:qa_deadline, \'%m/%d/%Y %H:%i\'), STR_TO_DATE(:internal_due_date, \'%m/%d/%Y\'), :qa, :letter_of_intent, :submission_method)';
+        $sql = 'INSERT INTO rfq(id_usuario, usuario_designado, canal, email_code, type_of_bid, issue_date, end_date, status, completado, total_cost, total_price, comments, award, fecha_completado, fecha_submitted, fecha_award, payment_terms, address, ship_to, expiration_date, ship_via, taxes, profit, additional, shipping, shipping_cost, fullfillment, fulfillment_date, contract_number, fulfillment_profit, services_fulfillment_profit, total_fulfillment, total_services_fulfillment, invoice, invoice_date, multi_year_project, submitted_invoice, submitted_invoice_date, fulfillment_pending, fulfillment_shipping_cost, fulfillment_shipping, type_of_contract, net30_fulfillment, sales_commission, city, zip_code, state, client, reference_url, priority, name, site_visit, resumes, qa_deadline, internal_due_date, qa, letter_of_intent, submission_method, sources_sought) VALUES(:id_usuario, :usuario_designado, :canal, :email_code, :type_of_bid, :issue_date, :end_date, :status, :completado, :total_cost, :total_price, :comments, :award, :fecha_completado, :fecha_submitted, :fecha_award, :payment_terms, :address, :ship_to, :expiration_date, :ship_via, :taxes, :profit, :additional, :shipping, :shipping_cost, :fullfillment, :fulfillment_date, :contract_number, :fulfillment_profit, :services_fulfillment_profit, :total_fulfillment, :total_services_fulfillment, :invoice, :invoice_date, :multi_year_project, :submitted_invoice, :submitted_invoice_date, :fulfillment_pending, :fulfillment_shipping_cost, :fulfillment_shipping, :type_of_contract, :net30_fulfillment, :sales_commission, :city, :zip_code, :state, :client, :reference_url, :priority, :name, :site_visit, :resumes, STR_TO_DATE(:qa_deadline, \'%m/%d/%Y %H:%i\'), STR_TO_DATE(:internal_due_date, \'%m/%d/%Y\'), :qa, :letter_of_intent, :submission_method, :sources_sought)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':id_usuario', $cotizacion->obtener_id_usuario(), PDO::PARAM_STR);
         $sentencia->bindValue(':usuario_designado', $cotizacion->obtener_usuario_designado(), PDO::PARAM_STR);
@@ -64,6 +79,7 @@ class RepositorioRfq {
         $sentencia->bindValue(':qa', $cotizacion->getQa(), PDO::PARAM_INT);
         $sentencia->bindValue(':letter_of_intent', $cotizacion->getLetterOfIntent(), PDO::PARAM_STR);
         $sentencia->bindValue(':submission_method', $cotizacion->getSubmissionMethod(), PDO::PARAM_STR);
+        $sentencia->bindValue(':sources_sought', Rfq::normalizeSourcesSought($cotizacion->getSourcesSought()), PDO::PARAM_INT);
         $resultado = $sentencia->execute();
         $id = $conexion->lastInsertId();
         if ($resultado) {
@@ -220,7 +236,7 @@ class RepositorioRfq {
         rfq.completado = 0 AND 
         rfq.status = 0 AND 
         rfq.award = 0 
-        AND (rfq.comments = "Working on it" OR rfq.comments = "No comments" OR rfq.comments = "") AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY ' . $sort_column . ' ' . $sort_direction . ' LIMIT ' . $start . ', ' . $length;
         $sentencia = $conexion->prepare($sql);
@@ -247,7 +263,7 @@ class RepositorioRfq {
         completado = 0 AND 
         status = 0 AND 
         award = 0 
-        AND (comments = "Working on it" OR comments = "No comments" OR comments = "")';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -270,7 +286,7 @@ class RepositorioRfq {
         completado = 0 AND 
         rfq.status = 0 AND 
         award = 0 
-        AND (comments = "Working on it" OR comments = "No comments" OR comments = "") AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -322,7 +338,7 @@ class RepositorioRfq {
         rfq.completado = 1 AND
         rfq.status = 0 AND
         rfq.award = 0 
-        AND (rfq.comments = 'Working on it' OR rfq.comments = 'No comments') AND 
+        AND " . self::channelListCond() . " AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY $sort_column $sort_direction LIMIT $start, $length";
         $sentencia = $conexion->prepare($sql);
@@ -349,7 +365,7 @@ class RepositorioRfq {
         completado = 1 AND 
         status = 0 AND 
         award = 0 
-        AND (comments = "Working on it" OR comments = "No comments")';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -372,7 +388,7 @@ class RepositorioRfq {
         completado = 1 AND 
         rfq.status = 0 AND 
         award = 0 
-        AND (comments = "Working on it" OR comments = "No comments") AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -424,7 +440,7 @@ class RepositorioRfq {
         rfq.completado = 1 AND
         rfq.status = 1 AND
         rfq.award = 0 
-        AND (rfq.comments = 'Working on it' OR rfq.comments = 'No comments') AND 
+        AND " . self::channelListCond() . " AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY $sort_column $sort_direction LIMIT $start, $length";
         $sentencia = $conexion->prepare($sql);
@@ -451,7 +467,7 @@ class RepositorioRfq {
         completado = 1 AND 
         status = 1 AND 
         award = 0 
-        AND (comments = "Working on it" OR comments = "No comments")';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -474,7 +490,7 @@ class RepositorioRfq {
         completado = 1 AND 
         rfq.status = 1 AND 
         award = 0 
-        AND (comments = "Working on it" OR comments = "No comments") AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -529,7 +545,7 @@ class RepositorioRfq {
         rfq.fullfillment = 0 AND
         rfq.invoice = 0 AND
         rfq.submitted_invoice = 0
-        AND (rfq.comments = 'Working on it' OR rfq.comments = 'No comments') AND 
+        AND " . self::channelListCond() . " AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search) 
         ORDER BY $sort_column $sort_direction LIMIT $start, $length";
         $sentencia = $conexion->prepare($sql);
@@ -559,7 +575,7 @@ class RepositorioRfq {
         rfq.fullfillment = 0 AND
         rfq.invoice = 0 AND
         rfq.submitted_invoice = 0
-        AND (comments = "Working on it" OR comments = "No comments")';
+        AND ' . self::channelListCond() . '';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
         $sentencia->execute();
@@ -585,7 +601,7 @@ class RepositorioRfq {
         rfq.fullfillment = 0 AND
         rfq.invoice = 0 AND
         rfq.submitted_invoice = 0
-        AND (comments = "Working on it" OR comments = "No comments") AND 
+        AND ' . self::channelListCond() . ' AND 
         (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.type_of_bid LIKE :search OR rfq.email_code LIKE :search)';
         $sentencia = $conexion->prepare($sql);
         $sentencia->bindValue(':canal', $canal, PDO::PARAM_STR);
@@ -838,7 +854,8 @@ class RepositorioRfq {
     $internal_due_date = null,
     $qa = null,
     $letter_of_intent = null,
-    $submission_method = null
+    $submission_method = null,
+    $sources_sought = null
   ) {
     $cotizacion_editada = false;
     if (isset($conexion)) {
@@ -864,7 +881,8 @@ class RepositorioRfq {
         internal_due_date = STR_TO_DATE(:internal_due_date, '%m/%d/%Y'),
         qa = :qa,
         letter_of_intent = :letter_of_intent,
-        submission_method = :submission_method
+        submission_method = :submission_method,
+        sources_sought = COALESCE(:sources_sought, sources_sought)
         WHERE id = :id_rfq
         ";
         $sentencia = $conexion->prepare($sql);
@@ -889,6 +907,8 @@ class RepositorioRfq {
         $sentencia->bindValue(':qa', $qa, PDO::PARAM_INT);
         $sentencia->bindValue(':letter_of_intent', Rfq::pickOption($letter_of_intent, Rfq::LETTER_OF_INTENT_OPTIONS), PDO::PARAM_STR);
         $sentencia->bindValue(':submission_method', Rfq::pickOption($submission_method, Rfq::SUBMISSION_METHOD_OPTIONS), PDO::PARAM_STR);
+        // null = not posted (keep the flag); anything posted is strict 0/1.
+        $sentencia->bindValue(':sources_sought', $sources_sought === null ? null : Rfq::normalizeSourcesSought($sources_sought), $sources_sought === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $sentencia->bindValue(':id_rfq', $id_rfq, PDO::PARAM_STR);
         $sentencia->execute();
         if ($sentencia) {
@@ -1184,17 +1204,97 @@ class RepositorioRfq {
     }
   }
 
-  // --- Sources Sought (submitted sub-type: status = 1 AND sources_sought = 1) ---
-  const COND_SOURCES_SOUGHT = 'rfq.status = 1 AND rfq.sources_sought = 1';
+  // --- Sources Sought (quote-type flag set at intake; every in-progress stage, created → invoice) ---
+  private static function sourcesSoughtCond() {
+    return 'rfq.sources_sought = 1 AND ' . self::inProgressSql();
+  }
 
-  public static function getSourcesSoughtQuotes($conexion, $start, $length, $search, $sort_column_index, $sort_direction) {
-    return self::getQuotesByCondition($conexion, self::COND_SOURCES_SOUGHT, '', $start, $length, $search, $sort_column_index, $sort_direction);
+  /** Sortable columns of the Sources Sought table, by DataTables column index. */
+  const SOURCES_SOUGHT_SORT = [
+    0 => 'id', 1 => 'created_at', 2 => 'name', 3 => 'client', 4 => 'email_code',
+    6 => 'end_date_sort', 7 => 'nombre_usuario',
+  ];
+
+  /**
+   * Inner SELECT of the Sources Sought page: one row per SS quote with its pipeline bucket.
+   * $status (a STATUSES key) filters on the bucket; anything else means no status filter.
+   */
+  private static function sourcesSoughtSql($search, $status, array &$params) {
+    $where = 'rfq.deleted = 0 AND ' . self::sourcesSoughtCond();
+    if ($search !== null && $search !== '') {
+      $params[':search'] = self::likeSearchTerm($search);
+      $where .= ' AND (rfq.id LIKE :search OR nombre_usuario LIKE :search OR rfq.email_code LIKE :search
+        OR rfq.name LIKE :search OR rfq.client LIKE :search OR rfq.type_of_bid LIKE :search)';
+    }
+    $sql = 'SELECT rfq.id, rfq.created_at, rfq.name, rfq.client, rfq.email_code, rfq.type_of_bid, rfq.end_date,
+        ' . PipelineTableRepository::END_DATE_EXPR . ' AS end_date_sort,
+        usuarios.nombre_usuario, ' . PipelineMetricsRepository::STATUS_CASE . ' AS status_key
+      FROM rfq
+      LEFT JOIN usuarios ON rfq.usuario_designado = usuarios.id
+      WHERE ' . $where;
+    if (in_array($status, array_column(PipelineMetricsRepository::STATUSES, 'key'), true)) {
+      $params[':status_key'] = $status;
+      return 'SELECT * FROM (' . $sql . ') t WHERE status_key = :status_key';
+    }
+    return 'SELECT * FROM (' . $sql . ') t';
+  }
+
+  private static function runSourcesSought($conexion, $sql, array $params) {
+    $sentencia = $conexion->prepare($sql);
+    foreach ($params as $k => $v) {
+      $sentencia->bindValue($k, $v, PDO::PARAM_STR);
+    }
+    $sentencia->execute();
+    return $sentencia;
+  }
+
+  public static function getSourcesSoughtQuotes($conexion, $start, $length, $search, $sort_column_index, $sort_direction, $status = '') {
+    $params = [];
+    $sql = self::sourcesSoughtSql($search, $status, $params);
+    if ((int)$sort_column_index === 5) {
+      // Status sorts in pipeline order (STATUSES), like the pipeline table. Keys are constants.
+      $order = PipelineMetricsRepository::statusOrderSql('status_key');
+    } else {
+      $order = self::SOURCES_SOUGHT_SORT[(int)$sort_column_index] ?? 'id';
+    }
+    $dir = strtolower((string)$sort_direction) === 'asc' ? 'ASC' : 'DESC';
+    $sql .= ' ORDER BY ' . $order . ' ' . $dir . ', id DESC LIMIT ' . max(0, (int)$start) . ', ' . max(1, (int)$length);
+    $rows = self::runSourcesSought($conexion, $sql, $params)->fetchAll(PDO::FETCH_ASSOC);
+
+    $meta = array_column(PipelineMetricsRepository::STATUSES, null, 'key');
+    return array_map(function ($r) use ($meta) {
+      return [
+        'id'             => (int)$r['id'],
+        'created'        => $r['created_at'] ? date('m/d/Y', strtotime($r['created_at'])) : '',
+        'name'           => (string)$r['name'],
+        'client'         => (string)$r['client'],
+        'email_code'     => (string)$r['email_code'],
+        'type_of_bid'    => (string)$r['type_of_bid'],
+        'end_date'       => (string)$r['end_date'],
+        'nombre_usuario' => (string)$r['nombre_usuario'],
+        'status_key'     => $r['status_key'],
+        'status_label'   => $meta[$r['status_key']]['label'] ?? $r['status_key'],
+        'status_color'   => $meta[$r['status_key']]['color'] ?? '#9aa6b6',
+      ];
+    }, $rows);
   }
   public static function getTotalSourcesSoughtQuotesCount($conexion) {
-    return self::countQuotesByCondition($conexion, self::COND_SOURCES_SOUGHT);
+    return self::getTotalFilteredSourcesSoughtQuotesCount($conexion, '');
   }
-  public static function getTotalFilteredSourcesSoughtQuotesCount($conexion, $search) {
-    return self::countQuotesByCondition($conexion, self::COND_SOURCES_SOUGHT, $search);
+  public static function getTotalFilteredSourcesSoughtQuotesCount($conexion, $search, $status = '') {
+    $params = [];
+    $sql = 'SELECT COUNT(*) FROM (' . self::sourcesSoughtSql($search, $status, $params) . ') c';
+    return (int)self::runSourcesSought($conexion, $sql, $params)->fetchColumn();
+  }
+  /** Quotes per pipeline bucket on the Sources Sought page (status chips), keyed by STATUSES key. */
+  public static function getSourcesSoughtStatusCounts($conexion) {
+    $params = [];
+    $sql = 'SELECT status_key, COUNT(*) AS n FROM (' . self::sourcesSoughtSql(null, '', $params) . ') c GROUP BY status_key';
+    $out = [];
+    foreach (self::runSourcesSought($conexion, $sql, $params)->fetchAll(PDO::FETCH_ASSOC) as $r) {
+      $out[$r['status_key']] = (int)$r['n'];
+    }
+    return $out;
   }
 
   // --- No Award (lost bids: comments in the two No Award reasons) ---
@@ -2262,24 +2362,6 @@ class RepositorioRfq {
       }
     }
     return $rfq_editado;
-  }
-
-  /**
-   * Records the Sources Sought submission sub-type captured at submit time.
-   * Used by the Bid Pipeline Metrics dashboard; excluded from win/loss math.
-   */
-  public static function set_sources_sought($conexion, $sources_sought, $id_rfq) {
-    if (isset($conexion)) {
-      try {
-        $sql = 'UPDATE rfq SET sources_sought = :sources_sought WHERE id = :id_rfq';
-        $sentencia = $conexion->prepare($sql);
-        $sentencia->bindValue(':sources_sought', $sources_sought ? 1 : 0, PDO::PARAM_INT);
-        $sentencia->bindValue(':id_rfq', $id_rfq, PDO::PARAM_STR);
-        $sentencia->execute();
-      } catch (PDOException $ex) {
-        print 'ERROR:' . $ex->getMessage() . '<br>';
-      }
-    }
   }
 
   public static function check_completed($conexion, $id_rfq) {

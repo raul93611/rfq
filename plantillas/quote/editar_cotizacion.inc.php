@@ -90,7 +90,6 @@ include_once 'plantillas/services/modals/edit_service_modal.inc.php';
 include_once 'modals/type_of_contract_modal.inc.php';
 include_once 'modals/sales_commission_modal.inc.php';
 include_once 'modals/link_quote_modal.inc.php';
-include_once 'plantillas/quote/modals/sources_sought_modal.inc.php';
 include_once 'modals/rooms/add_room_modal.inc.php';
 include_once 'modals/rooms/edit_room_modal.inc.php';
 include_once 'modals/import_items_modal.inc.php';
@@ -110,7 +109,7 @@ include_once 'plantillas/quote/modals/edit_provider_subitem_modal.inc.php';
 <script src="<?= asset_url('js/quote.js'); ?>"></script>
 <script src="<?= asset_url('js/rooms.js'); ?>"></script>
 <script src="<?= asset_url('js/audit_trail.js'); ?>"></script>
-<script src="<?= asset_url('js/sources_sought.js'); ?>"></script>
 <script src="<?= asset_url('js/partner_share.js'); ?>"></script>
+<script src="<?= asset_url('js/quote_type_switch.js'); ?>"></script>
 <script src="<?= asset_url('js/checklist_info_drawer.js'); ?>"></script>
 <script src="<?= asset_url('js/import_items_modal.js'); ?>"></script>
