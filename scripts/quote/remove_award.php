@@ -1,26 +1,26 @@
 <?php
-// Ensure necessary variables are set
+// "Remove Award" link on the quote's status badge: clears the flag, logs it, re-syncs the partner.
+if (!ControlSesion::sesion_iniciada()) {
+  Redireccion::redirigir(SERVIDOR);
+}
 if (!isset($id_rfq)) {
   die('Error: RFQ ID is not set.');
 }
 
 try {
-  // Open database connection
-  Conexion::abrir_conexion();
   $conexion = Conexion::obtener_conexion();
 
-  // Perform the remove award operation
   RepositorioRfq::remove_award($conexion, $id_rfq);
+  AuditTrailRepository::quote_status_removed_audit_trail($conexion, 'Award', $id_rfq);
 
-  // Close database connection
-  Conexion::cerrar_conexion();
+  // The partner's status slug follows getSheetStatus(), so it may have changed. Never fatal.
+  try {
+    PartnerSyncService::reconcile($conexion, (int)$id_rfq);
+  } catch (Throwable $partnerEx) {
+    error_log('Partner reconcile after remove award failed: ' . $partnerEx->getMessage());
+  }
 
-  // Redirect to the specified URL
   Redireccion::redirigir(EDITAR_COTIZACION . '/' . $id_rfq);
 } catch (Exception $e) {
-  // Handle any exceptions that occur
-  if (isset($conexion)) {
-    Conexion::cerrar_conexion();
-  }
-  die('An error occurred: ' . $e->getMessage());
+  die('An error occurred: ' . htmlspecialchars($e->getMessage()));
 }

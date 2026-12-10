@@ -2,7 +2,7 @@
 
 A Completed quote has no way back to its previous status; Award / Fulfillment / Invoice each have a "Remove …" link. Add one for Completed, and log an audit event for all four removals.
 
-**Status:** planned
+**Status:** fixed
 
 ## Steps to reproduce
 

@@ -17,6 +17,7 @@ define('DELETE_QUOTE', QUOTE_SC . 'delete_quote');
 define('GUARDAR_EDITAR_COTIZACION', QUOTE_SC . 'guardar_editar_cotizacion/');
 define('PDF_TABLA_ITEMS', QUOTE_SC . 'pdf_tabla_items/');
 define('EXCEL_ITEMS_TABLE', QUOTE_SC . 'excel_items_table/');
+define('REMOVE_COMPLETED', QUOTE_SC . 'remove_completed/');
 define('REMOVE_AWARD', QUOTE_SC . 'remove_award/');
 define('REMOVE_FULFILLMENT', QUOTE_SC . 'remove_fulfillment/');
 define('REMOVE_INVOICE', QUOTE_SC . 'remove_invoice/');
