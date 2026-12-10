@@ -2537,6 +2537,19 @@ class RepositorioRfq {
     }
   }
 
+  public static function remove_completed($conexion, $id_rfq) {
+    if (isset($conexion)) {
+      try {
+        $sql = 'UPDATE rfq SET completado = 0 WHERE id = :id_rfq';
+        $sentencia = $conexion->prepare($sql);
+        $sentencia->bindValue(':id_rfq', $id_rfq, PDO::PARAM_STR);
+        $sentencia->execute();
+      } catch (PDOException $ex) {
+        print 'ERROR:' . $ex->getMessage() . '<br>';
+      }
+    }
+  }
+
   public static function remove_award($conexion, $id_rfq) {
     if (isset($conexion)) {
       try {

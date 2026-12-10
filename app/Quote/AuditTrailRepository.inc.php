@@ -402,6 +402,13 @@ class AuditTrailRepository {
     self::insert_audit_trail($connection, $audit_trail);
   }
 
+  // A "Remove …" status action. $status is a fixed literal from the remove script; escaped anyway (raw-HTML render).
+  public static function quote_status_removed_audit_trail($connection, $status, $id_rfq) {
+    $message = 'The <b>' . htmlspecialchars($status, ENT_QUOTES, 'UTF-8') . '</b> status was removed';
+    $audit_trail = new AuditTrail('', $id_rfq, $_SESSION['user']->obtener_nombre_usuario(), 'status_change', $_SESSION['user']->obtener_id(), $message, '');
+    self::insert_audit_trail($connection, $audit_trail);
+  }
+
   // The Invoice status event, with the frozen commission amount and basis. Rendered as raw HTML:
   // everything dynamic goes through esc().
   public static function invoiceMessage(array $commission): string {

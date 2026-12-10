@@ -13,6 +13,7 @@ $statusUrls = [
   'invoice'           => REMOVE_INVOICE,
   'fulfillment'       => REMOVE_FULFILLMENT,
   'award'             => REMOVE_AWARD,
+  'completed'         => REMOVE_COMPLETED,
 ];
 
 if (!function_exists('renderStatus')) {
@@ -50,7 +51,7 @@ if ($cotizacion_recuperada->obtener_invoice()) {
 } elseif ($cotizacion_recuperada->obtener_status()) {
   renderStatus('Submitted');
 } elseif ($cotizacion_recuperada->obtener_completado()) {
-  renderStatus('Completed');
+  renderStatus('Completed', $statusUrls['completed'] . $cotizacion_recuperada->obtener_id());
 }
 
 // Sources Sought is a quote type (set at intake), shown beside whatever stage the quote is at.

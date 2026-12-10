@@ -371,17 +371,25 @@ switch ($partes_ruta[1] ?? null) {
         $id_rfq = $partes_ruta[3];
         $ruta_elegida = 'scripts/utilities/load_img.php';
         break;
+      case 'remove_completed':
+        $id_rfq = $partes_ruta[3];
+        $removed_status = 'Completed';
+        $ruta_elegida = 'scripts/quote/remove_status.php';
+        break;
       case 'remove_award':
         $id_rfq = $partes_ruta[3];
-        $ruta_elegida = 'scripts/quote/remove_award.php';
+        $removed_status = 'Award';
+        $ruta_elegida = 'scripts/quote/remove_status.php';
         break;
       case 'remove_fulfillment':
         $id_rfq = $partes_ruta[3];
-        $ruta_elegida = 'scripts/quote/remove_fulfillment.php';
+        $removed_status = 'Fulfillment';
+        $ruta_elegida = 'scripts/quote/remove_status.php';
         break;
       case 'remove_invoice':
         $id_rfq = $partes_ruta[3];
-        $ruta_elegida = 'scripts/quote/remove_invoice.php';
+        $removed_status = 'Invoice';
+        $ruta_elegida = 'scripts/quote/remove_status.php';
         break;
       case 'delete_document':
         $id_rfq = $partes_ruta[3];
