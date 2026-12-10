@@ -27,7 +27,7 @@ Local CSS/JS go through `asset_url('js/file.js')`, never bare `RUTA_CSS`/`RUTA_J
 
 **Routes:** constants in [app/Bootstrap/routes.inc.php](app/Bootstrap/routes.inc.php) + a `case` in `index.php`.
 
-**Quote status flow:** `Rfq` Created → Completed → Submitted → Award → Fulfillment → Invoice (terminal). `comments` encodes No Bid / Cancelled / Not submitted / Working on it / Bid ("we'll work it"). `Rfq::getSheetStatus()` is the canonical bucket logic (historical name — keep it). **`rfq.name` (Description) is stored raw** (`trim()` only), escaped at render.
+**Quote status flow:** `Rfq` Created → Completed → Submitted → Award → Fulfillment → Invoice (terminal). `comments` encodes No Bid / Cancelled / Not submitted / Working on it / Bid ("we'll work it"). `Rfq::getSheetStatus()` is the canonical bucket logic (historical name — keep it). Remove Completed/Award/Fulfillment/Invoice all run `scripts/quote/remove_status.php` (`index.php` sets `$removed_status`): clear the flag, audit `status_change`, partner `reconcile()`. **`rfq.name` (Description) is stored raw** (`trim()` only), escaped at render.
 
 ### Unified Audit Trail
 
@@ -76,6 +76,5 @@ Calculated on the server at invoice time and **frozen** on the quote; the client
 
 ## Known Bugs
 
-- **planned** — Completed has no "Remove Completed" link, and Remove Award/Fulfillment/Invoice log no audit event ([bugs/remove-completed-status.md](bugs/remove-completed-status.md)).
 - **noted, not specced** — `utilities/search_quotes` + `search_invoices` answer without a session; their `{error}` JSON echoes the raw SQL message.
 - **noted, not specced** — `order[0][dir]` is interpolated unvalidated into `ORDER BY` (search endpoints + many `*ByChannel` methods) → SQL injection; unauthenticated via the two endpoints above.
