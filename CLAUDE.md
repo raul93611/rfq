@@ -4,9 +4,7 @@
 
 All built; non-obvious ones detailed in `###` below.
 
-Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet · Pipeline Popup Comments · Bid Triage + Sources Sought at Intake
-
-Planned: Import Services + service audit trail — `planned` ([features/import-services.md](features/import-services.md))
+Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet · Pipeline Popup Comments · Bid Triage + Sources Sought at Intake · Import Services + service audit trail
 
 ## Environment
 
@@ -59,6 +57,8 @@ Commercial Moving + `50% Upfront / 50% on Completion` are literal strings, no ca
 
 Items table rows stay real `<table>` rows for `js/quote.js`'s `td:eq()` loop (12 columns — indices in `calcQuoteTable()`/`populateCalcArrays()`); `refreshItemsTable()` is the single choke point for every mutation (capture/restore `scrollTop`). Provider/item names store raw, escaped at render (`sql/provider_name_unescape_backfill.sql` once on prod); re-quote provider paths are deliberately left as-is. Import: replace mode deletes subitems **before** items (FK).
 
+**Services** descriptions are stored **HTML-escaped** (add/edit/import); `display_service` and `load_service` `html_entity_decode` before rendering — never escape them again (audit messages included). Import Services (`ServiceImporter`, AJAX JSON, Actions menu only for `isServices()` quotes): validate whole file first (all-or-nothing, spreadsheet row numbers), then one transaction; Replace is refused when any service has `fulfillment_services` rows (FK RESTRICT); rooms matched by name case-insensitively before creating; one summary audit event, no per-row ones. Manual service add/edit/duplicate/delete log `item_*` audit events (link `#service{id}`; edit = one per changed field via `AuditTrailRepository::service_events`) and now require a session (401). The Information drawer reloads when Type of Bid moves in/out of the `isServices()` set (`servicesChanged`).
+
 ### Partner Opportunity Sync
 
 Two-way sync of opportunities + files (`app/Partner/`); the payload is mapped only in `PartnerSyncService::buildPayload()` / `normalizeIncoming()` / `applyToQuote()` (**field list provisional until the partner's sample payload arrives**).
@@ -78,6 +78,5 @@ Calculated on the server at invoice time and **frozen** on the quote; the client
 
 ## Known Bugs
 
-- **planned** — Information drawer: changing Type of Bid to/from a services type doesn't show/hide the Services section until refresh → `bugs/services-section-not-shown-after-bid-type-change.md`.
 - **noted, not specced** — `utilities/search_quotes` + `search_invoices` answer without a session; their `{error}` JSON echoes the raw SQL message.
 - **noted, not specced** — `order[0][dir]` is interpolated unvalidated into `ORDER BY` (search endpoints + many `*ByChannel` methods) → SQL injection; unauthenticated via the two endpoints above.
