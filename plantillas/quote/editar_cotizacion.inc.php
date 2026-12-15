@@ -93,6 +93,9 @@ include_once 'modals/link_quote_modal.inc.php';
 include_once 'modals/rooms/add_room_modal.inc.php';
 include_once 'modals/rooms/edit_room_modal.inc.php';
 include_once 'modals/import_items_modal.inc.php';
+if ($cotizacion_recuperada->isServices()) {
+  include_once 'modals/import_services_modal.inc.php';
+}
 include_once 'plantillas/quote/modals/add_item_modal.inc.php';
 include_once 'plantillas/quote/modals/edit_item_modal.inc.php';
 include_once 'plantillas/quote/modals/add_subitem_modal.inc.php';
@@ -113,3 +116,6 @@ include_once 'plantillas/quote/modals/edit_provider_subitem_modal.inc.php';
 <script src="<?= asset_url('js/quote_type_switch.js'); ?>"></script>
 <script src="<?= asset_url('js/checklist_info_drawer.js'); ?>"></script>
 <script src="<?= asset_url('js/import_items_modal.js'); ?>"></script>
+<?php if ($cotizacion_recuperada->isServices()): ?>
+<script src="<?= asset_url('js/import_services_modal.js'); ?>"></script>
+<?php endif; ?>

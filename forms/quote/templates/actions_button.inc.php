@@ -21,5 +21,8 @@ Conexion::cerrar_conexion();
       <a class="dropdown-item" href="<?= KPI . $cotizacion_recuperada->obtener_id(); ?>">KPI</a>
     <?php endif; ?>
     <a id="import-items-modal-button" class="dropdown-item" href="#">Import items</a>
+    <?php if ($cotizacion_recuperada->isServices()): // the Services card only exists for these types ?>
+      <a id="import-services-modal-button" class="dropdown-item" href="#" data-testid="import-services-menu-item">Import services</a>
+    <?php endif; ?>
   </div>
 </div>

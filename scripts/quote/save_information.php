@@ -150,6 +150,8 @@ if (isset($_POST['save_information'])) {
     if ($priorPartner) {
       AuditTrailRepository::bid_field_events($conexion, new Rfq($priorPartner), $finalQuote, $_POST['id_rfq']);
     }
+    // The Services section is server-rendered only for service-eligible types (Rfq::isServices()).
+    $servicesChanged = $priorPartner && (new Rfq($priorPartner))->isServices() !== $finalQuote->isServices();
     Conexion::cerrar_conexion();
 
     header('Content-Type: application/json');
@@ -159,6 +161,8 @@ if (isset($_POST['save_information'])) {
       'partner' => $finalQuote->getPartnerSummary(),
       // Sources Sought flag flipped: the client reloads so the badge / Back button / lists follow.
       'quoteTypeChanged' => $quoteTypeChanged,
+      // Type of Bid moved in/out of the service-eligible set: reload to show/hide Services.
+      'servicesChanged' => $servicesChanged,
     ]);
   } catch (Exception $e) {
     // Ensure the connection is closed in case of an error

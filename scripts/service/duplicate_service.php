@@ -1,4 +1,9 @@
 <?php
+// The audit trail reads the session user: no session, no write.
+if (!ControlSesion::sesion_iniciada()) {
+  http_response_code(401);
+  exit;
+}
 try {
   Conexion::abrir_conexion();
   $connection = Conexion::obtener_conexion();
@@ -7,6 +12,9 @@ try {
   if ($service) {
     $duplicated_service = new Service('', $service->get_id_rfq(), $service->get_description(), $service->get_quantity(), $service->get_unit_price(), $service->get_total_price(), null, $service->getIdRoom());
     $id = ServiceRepository::store_service($connection, $duplicated_service);
+    if ($id) {
+      AuditTrailRepository::create_audit_trail_service_created($connection, $id, $service->get_description(), $service->get_id_rfq());
+    }
 
     $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
     if ($id) {

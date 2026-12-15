@@ -390,6 +390,70 @@ class AuditTrailRepository {
     self::insert_audit_trail($connection, $audit_trail);
   }
 
+  /* ---- Services (item_* types so the existing rendering/filters pick them up). Service
+     descriptions are stored HTML-escaped already: never escape them again here. ---- */
+
+  public static function create_audit_trail_service_created($connection, $id_service, $description, $id_rfq) {
+    $message = '<a class="audit_trail" href="#service' . (int)$id_service . '"><b>Service</b></a> created<br><b>Description = ' . $description . '</b>';
+    $audit_trail = new AuditTrail('', $id_rfq, $_SESSION['user']->obtener_nombre_usuario(), 'item_created', $_SESSION['user']->obtener_id(), $message, '');
+    self::insert_audit_trail($connection, $audit_trail);
+  }
+
+  /** $field / $original_field must already be HTML-safe; '' or null renders as Empty. */
+  public static function create_audit_trail_service_modified($connection, $field_name, $field, $original_field, $id_service, $id_rfq) {
+    $field = ($field === null || $field === '') ? 'Empty' : $field;
+    $original_field = ($original_field === null || $original_field === '') ? 'Empty' : $original_field;
+    $message = '<a class="audit_trail" href="#service' . (int)$id_service . '"><b>Service</b></a> modified:<br><b>' . $field_name . '</b> modified:<br><b>' . $original_field . ' > ' . $field . '</b>';
+    $audit_trail = new AuditTrail('', $id_rfq, $_SESSION['user']->obtener_nombre_usuario(), 'item_modified', $_SESSION['user']->obtener_id(), $message, '');
+    self::insert_audit_trail($connection, $audit_trail);
+  }
+
+  /**
+   * One event per changed field of a hand edit, comparing the row loaded before the update
+   * ($before) with the saved values. $description is the escaped value as stored.
+   */
+  public static function service_events($connection, $before, $description, $quantity, $unit_price, $id_room) {
+    $id = $before->get_id();
+    $id_rfq = $before->get_id_rfq();
+    $num = fn($v) => number_format((float)$v, 2, '.', '');
+    if ((string)$before->get_description() !== (string)$description) {
+      self::create_audit_trail_service_modified($connection, 'Description', $description, $before->get_description(), $id, $id_rfq);
+    }
+    if ($num($before->get_quantity()) !== $num($quantity)) {
+      self::create_audit_trail_service_modified($connection, 'Quantity', $num($quantity), $num($before->get_quantity()), $id, $id_rfq);
+    }
+    if ($num($before->get_unit_price()) !== $num($unit_price)) {
+      self::create_audit_trail_service_modified($connection, 'Unit Price', $num($unit_price), $num($before->get_unit_price()), $id, $id_rfq);
+    }
+    $oldRoom = $before->getIdRoom() ? (int)$before->getIdRoom() : null;
+    $newRoom = $id_room ? (int)$id_room : null;
+    if ($oldRoom !== $newRoom) {
+      self::create_audit_trail_service_modified($connection, 'Room', self::room_name($connection, $newRoom), self::room_name($connection, $oldRoom), $id, $id_rfq);
+    }
+  }
+
+  /** Escaped room name, '' when none/unknown. */
+  private static function room_name($connection, $id_room) {
+    if (!$id_room) return '';
+    $st = $connection->prepare('SELECT name FROM rooms WHERE id = :id');
+    $st->execute([':id' => $id_room]);
+    $name = $st->fetchColumn();
+    return $name === false ? '' : htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+  }
+
+  public static function create_audit_trail_service_deleted($connection, $description, $id_rfq) {
+    self::create_audit_trail_item_deleted($connection, 'Service', $description, 'Description', $id_rfq);
+  }
+
+  /** One summary event per successful Import Services run. */
+  public static function create_audit_trail_services_imported($connection, $count, $file_name, $replace, $removed, $id_rfq) {
+    $message = 'Imported <b>' . (int)$count . ' service' . ((int)$count === 1 ? '' : 's') . '</b> from <i>'
+      . htmlspecialchars((string)$file_name, ENT_QUOTES, 'UTF-8') . '</i> '
+      . ($replace ? '(Replace: ' . (int)$removed . ' removed)' : '(Add)');
+    $audit_trail = new AuditTrail('', $id_rfq, $_SESSION['user']->obtener_nombre_usuario(), 'item_created', $_SESSION['user']->obtener_id(), $message, '');
+    self::insert_audit_trail($connection, $audit_trail);
+  }
+
   public static function create_audit_trail_subitem_provider_deleted($connection, $field, $field_name, $id_subitem, $id_rfq) {
     $message = '<a class="audit_trail" href="#subitem' . $id_subitem . '"><b>Provider</b></a> deleted<br><b>' . $field_name . ' = ' . $field . '</b>';
     $audit_trail = new AuditTrail('', $id_rfq, $_SESSION['user']->obtener_nombre_usuario(), 'item_deleted', $_SESSION['user']->obtener_id(), $message, '');

@@ -275,9 +275,10 @@
           if (result.data.partner && window.PartnerShare) {
             window.PartnerShare.repaint(result.data.partner);
           }
-          // Quote type flipped: the header badge, Back button and stage lists all follow it —
-          // reload rather than repaint each one.
-          if (result.data.quoteTypeChanged) {
+          // Quote type flipped (badge, Back button, stage lists) or Type of Bid moved in/out of
+          // the service-eligible set (Services section + its modal/handlers/totals): reload
+          // rather than repaint each one.
+          if (result.data.quoteTypeChanged || result.data.servicesChanged) {
             setTimeout(function () { window.location.reload(); }, 800);
           }
         } else {
