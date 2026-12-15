@@ -2,7 +2,7 @@
 
 The Services section / "Add Service" button doesn't follow a Type of Bid change made in the Information drawer until the page is refreshed.
 
-**Status:** planned
+**Status:** fixed
 
 ## Steps to Reproduce
 
