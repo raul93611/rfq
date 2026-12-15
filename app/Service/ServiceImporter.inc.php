@@ -37,18 +37,13 @@ class ServiceImporter {
     }
     $reader = IOFactory::createReader(self::EXTENSIONS[$ext]);
     $reader->setReadDataOnly(true);
-    $cells = $reader->load($path)->getActiveSheet()->toArray(null, true, false, false);
+    $sheet = $reader->load($path)->getActiveSheet();
+    $cells = $sheet->rangeToArray('A2:D' . max(2, $sheet->getHighestDataRow()), null, true, false, false);
 
     $rows = [];
     foreach ($cells as $i => $row) {
-      if ($i === 0) continue; // header
-      $row = array_slice(array_pad($row, 4, null), 0, 4);
-      $blank = true;
-      foreach ($row as $cell) {
-        if ($cell !== null && trim((string)$cell) !== '') { $blank = false; break; }
-      }
-      if (!$blank) {
-        $rows[$i + 1] = $row;
+      if (array_filter($row, fn($c) => trim((string)$c) !== '')) {
+        $rows[$i + 2] = $row; // spreadsheet row number (A2 = row 2)
       }
     }
     return $rows;
@@ -69,7 +64,7 @@ class ServiceImporter {
       $errors[] = ['row' => $row, 'field' => $field, 'message' => $field . ' ' . $msg];
     };
     foreach ($rawRows as $rowNo => $cells) {
-      [$desc, $qtyRaw, $priceRaw, $room] = array_pad(array_values($cells), 4, null);
+      [$desc, $qtyRaw, $priceRaw, $room] = $cells;
       $desc = trim((string)$desc);
       $room = trim((string)$room);
       $before = count($errors);
@@ -77,26 +72,8 @@ class ServiceImporter {
       if ($desc === '') {
         $err($rowNo, 'Description', 'is required');
       }
-      $qty = self::parseNumber($qtyRaw);
-      if (trim((string)$qtyRaw) === '') {
-        $err($rowNo, 'Quantity', 'is required');
-      } elseif ($qty === null) {
-        $err($rowNo, 'Quantity', 'is not a number ("' . trim((string)$qtyRaw) . '")');
-      } elseif ($qty <= 0) {
-        $err($rowNo, 'Quantity', 'must be greater than 0');
-      } elseif ($qty > self::MAX_AMOUNT) {
-        $err($rowNo, 'Quantity', 'is too large');
-      }
-      $price = self::parseNumber($priceRaw);
-      if (trim((string)$priceRaw) === '') {
-        $err($rowNo, 'Unit Price', 'is required');
-      } elseif ($price === null) {
-        $err($rowNo, 'Unit Price', 'is not a number ("' . trim((string)$priceRaw) . '")');
-      } elseif ($price < 0) {
-        $err($rowNo, 'Unit Price', 'is negative (' . trim((string)$priceRaw) . ')');
-      } elseif ($price > self::MAX_AMOUNT) {
-        $err($rowNo, 'Unit Price', 'is too large');
-      }
+      $qty = self::checkAmount($err, $rowNo, 'Quantity', $qtyRaw, fn($v) => $v <= 0 ? 'must be greater than 0' : null);
+      $price = self::checkAmount($err, $rowNo, 'Unit Price', $priceRaw, fn($v, $raw) => $v < 0 ? "is negative ($raw)" : null);
       if (count($errors) === $before && $qty * $price > self::MAX_AMOUNT) {
         $err($rowNo, 'Total', 'is too large');
       }
@@ -105,6 +82,20 @@ class ServiceImporter {
       }
     }
     return ['rows' => $rows, 'errors' => $errors];
+  }
+
+  /** Parsed amount, or null after reporting why it's invalid ($rangeError returns a message or null). */
+  private static function checkAmount(callable $err, $rowNo, $field, $raw, callable $rangeError) {
+    $raw = trim((string)$raw);
+    $value = self::parseNumber($raw);
+    $msg = $raw === '' ? 'is required'
+      : ($value === null ? "is not a number (\"$raw\")"
+      : ($rangeError($value, $raw) ?? ($value > self::MAX_AMOUNT ? 'is too large' : null)));
+    if ($msg !== null) {
+      $err($rowNo, $field, $msg);
+      return null;
+    }
+    return $value;
   }
 
   /** Number of the quote's services that have fulfillment records (they block Replace: FK RESTRICT). */

@@ -442,9 +442,7 @@ class AuditTrailRepository {
   }
 
   public static function create_audit_trail_service_deleted($connection, $description, $id_rfq) {
-    $message = '<b>Service</b> deleted<br><b>Description = ' . $description . '</b>';
-    $audit_trail = new AuditTrail('', $id_rfq, $_SESSION['user']->obtener_nombre_usuario(), 'item_deleted', $_SESSION['user']->obtener_id(), $message, '');
-    self::insert_audit_trail($connection, $audit_trail);
+    self::create_audit_trail_item_deleted($connection, 'Service', $description, 'Description', $id_rfq);
   }
 
   /** One summary event per successful Import Services run. */

@@ -116,4 +116,6 @@ include_once 'plantillas/quote/modals/edit_provider_subitem_modal.inc.php';
 <script src="<?= asset_url('js/quote_type_switch.js'); ?>"></script>
 <script src="<?= asset_url('js/checklist_info_drawer.js'); ?>"></script>
 <script src="<?= asset_url('js/import_items_modal.js'); ?>"></script>
+<?php if ($cotizacion_recuperada->isServices()): ?>
 <script src="<?= asset_url('js/import_services_modal.js'); ?>"></script>
+<?php endif; ?>
