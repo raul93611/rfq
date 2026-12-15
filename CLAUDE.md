@@ -6,6 +6,8 @@ All built; non-obvious ones detailed in `###` below.
 
 Quote Inline Editing · Comment Mentions & Notifications · Bid Requirement Fields · Pipeline Metrics Dashboard · Pipeline Table View · 3-Year Annual Awards · Quote Lifecycle Audit Events · Advanced Quote Search · Commercial Moving + 50/50 term · Shared Notification Mailbox · Daily RFQ Digest · Checklist & Info Drawer · Documents Drawer · Import Items Enhancements · Items & Services Table Redesign · Working on It status · Partner Opportunity Sync · Automatic Sales Commission · Retire Tracking Sheet · Pipeline Popup Comments · Bid Triage + Sources Sought at Intake
 
+Planned: Import Services + service audit trail — `planned` ([features/import-services.md](features/import-services.md))
+
 ## Environment
 
 PHP LAMP app in Docker (`docker-compose-lamp`), served at `http://localhost/rfq/`.
@@ -76,5 +78,6 @@ Calculated on the server at invoice time and **frozen** on the quote; the client
 
 ## Known Bugs
 
+- **planned** — Information drawer: changing Type of Bid to/from a services type doesn't show/hide the Services section until refresh → `bugs/services-section-not-shown-after-bid-type-change.md`.
 - **noted, not specced** — `utilities/search_quotes` + `search_invoices` answer without a session; their `{error}` JSON echoes the raw SQL message.
 - **noted, not specced** — `order[0][dir]` is interpolated unvalidated into `ORDER BY` (search endpoints + many `*ByChannel` methods) → SQL injection; unauthenticated via the two endpoints above.
