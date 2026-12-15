@@ -2403,6 +2403,33 @@ h3.text-info.text-center .fa-exclamation-circle {
 .ii-warning svg { flex-shrink: 0; color: var(--iem-amber); margin-top: 1px; }
 .ii-warning strong { color: #78350f; font-weight: 700; }
 
+/* ---- Import Services (isv-*): reuses the iem-/ii- shell above ---- */
+.ii-radio.is-disabled { cursor: not-allowed; background: var(--iem-navy-50); border-color: var(--iem-line-2); }
+.ii-radio.is-disabled:hover { border-color: var(--iem-line-2); }
+.ii-radio.is-disabled .ii-radio-dot { border-color: #cdd5e0; background: #eef1f6; }
+.ii-radio.is-disabled .ii-radio-label,
+.ii-radio.is-disabled .ii-radio-help { color: var(--iem-ink-400); }
+.isv-lock-note { display: flex; align-items: flex-start; gap: 7px; margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--iem-ink-500); padding: 0 2px; }
+.isv-lock-note svg { flex-shrink: 0; margin-top: 2px; color: var(--iem-ink-400); }
+.isv-lock-note strong { color: var(--iem-ink-700); font-weight: 600; }
+.ii-dropzone.is-disabled, .ii-file-chip.is-disabled { opacity: .6; pointer-events: none; }
+.ii-dropzone:focus-visible { outline: 2px solid var(--iem-sky); outline-offset: 2px; }
+.isv-errors { border-top: 1px solid #f3c2c2; background: #fff7f7; padding: 12px 18px; }
+.isv-errors[hidden] { display: none; }
+.isv-errors-head { display: flex; align-items: flex-start; gap: 9px; color: #991b1b; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.isv-errors-head svg { flex-shrink: 0; color: var(--iem-red); margin-top: 1px; }
+.isv-errors-hint { font-weight: 400; color: #7f1d1d; font-size: 12px; margin-top: 1px; }
+.isv-errors-list { list-style: none; margin: 9px 0 0; padding: 4px 0; max-height: 132px; overflow-y: auto; background: #fff; border: 1px solid #f6d4d4; border-radius: 7px; }
+.isv-errors-list[hidden] { display: none; }
+.isv-err { display: flex; gap: 10px; padding: 5px 11px; font-size: 12.5px; color: var(--iem-ink-700); line-height: 1.4; }
+.isv-err + .isv-err { border-top: 1px solid #fbeaea; }
+.isv-err-row { flex-shrink: 0; min-width: 48px; font-weight: 700; color: #b91c1c; font-variant-numeric: tabular-nums; }
+.isv-err-msg strong { font-weight: 600; color: var(--iem-ink-900); }
+.iem-btn-primary.is-busy { opacity: 1 !important; background: var(--iem-sky-600); border-color: var(--iem-sky-600); }
+.isv-spin { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; animation: isv-spin .7s linear infinite; }
+@keyframes isv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .isv-spin { animation-duration: 2s; } }
+
 /* =================== Notifications & Account (nf-* / ac-* namespaces) =================== */
 
 /* Design tokens */

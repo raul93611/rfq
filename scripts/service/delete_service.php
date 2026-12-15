@@ -1,4 +1,9 @@
 <?php
+// The audit trail reads the session user: no session, no write.
+if (!ControlSesion::sesion_iniciada()) {
+  http_response_code(401);
+  exit;
+}
 try {
   // Open database connection
   Conexion::abrir_conexion();
@@ -17,6 +22,7 @@ try {
   if (!$deleteSuccess) {
     throw new Exception('Failed to delete the service.');
   }
+  AuditTrailRepository::create_audit_trail_service_deleted($conexion, $service->get_description(), $service->get_id_rfq());
 
   $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
   if ($isAjax) {

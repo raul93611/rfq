@@ -36,6 +36,8 @@ define('ADD_SERVICE', SERVICE_SC . 'add_service');
 define('EDIT_SERVICE', SERVICE_SC . 'edit_service');
 define('DELETE_SERVICE', SERVICE_SC . 'delete_service/');
 define('DUPLICATE_SERVICE', SERVICE_SC . 'duplicate_service/');
+define('IMPORT_SERVICES', SERVICE_SC . 'import_services');
+define('IMPORT_SERVICES_TEMPLATE', SERVICE_SC . 'import_services_template');
 /********************************EQUIPMENT SCRIPTS*****************************************/
 define('EQUIPMENT_SC', QUOTE_SC . 'equipment/');
 define('GUARDAR_ADD_ITEM', EQUIPMENT_SC . 'guardar_add_item/');

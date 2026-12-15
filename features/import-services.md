@@ -2,7 +2,7 @@
 
 Import a quote's Services lines (Description, Quantity, Unit Price, optional Room) from a CSV/XLS/XLSX file, and add audit-trail events for every service change, whether made by hand or by import.
 
-**Status:** planned
+**Status:** built
 
 ## Where it fits
 

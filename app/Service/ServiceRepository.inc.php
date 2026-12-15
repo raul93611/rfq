@@ -160,7 +160,10 @@ class ServiceRepository {
       . '<span class="it-no">' . ($key + 1) . '</span>'
       . '</div>';
 
-    $descCell = RepositorioItem::renderDescBlock('prop', $service->get_description(), '', $service->get_description());
+    // Descriptions are stored HTML-escaped and renderDescBlock() escapes again: decode first
+    // (as load_service does for the textarea) so `<b>&"'` shows as typed, not as entities.
+    $desc = html_entity_decode((string)$service->get_description(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $descCell = RepositorioItem::renderDescBlock('prop', $desc, '', $desc);
     ?>
     <tr class="it-row service_item" id="service<?= $service->get_id(); ?>">
       <td class="it-td is-c"><?= $kebabCell; ?></td>

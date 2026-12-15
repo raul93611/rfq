@@ -1,4 +1,9 @@
 <?php
+// The audit trail reads the session user: no session, no write.
+if (!ControlSesion::sesion_iniciada()) {
+  http_response_code(401);
+  exit;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_service_button'])) {
   try {
     // Validate and sanitize input
@@ -24,6 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_service_button'])
 
     // Store service
     $id = ServiceRepository::store_service($conexion, $service);
+    if ($id) {
+      AuditTrailRepository::create_audit_trail_service_created($conexion, $id, $description, $id_rfq);
+    }
 
     // Close database connection
     Conexion::cerrar_conexion();

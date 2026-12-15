@@ -15,7 +15,7 @@ spl_autoload_register(function ($class) {
     'Setting' => ['NotificationMailboxRepository'],
     'Partner' => ['PartnerIntegrationRepository', 'PartnerShareRepository', 'PartnerDocumentRepository', 'PartnerOutboxRepository', 'PartnerSyncService', 'PartnerApi'],
     'TypeOfBid' => ['TypeOfBid', 'TypeOfBidRepository'],
-    'Service' => ['Service', 'ServiceRepository'],
+    'Service' => ['Service', 'ServiceRepository', 'ServiceImporter'],
     'Tracking' => ['Tracking', 'TrackingRepository', 'TrackingSubitem', 'TrackingSubitemRepository'],
     'Fulfillment' => ['FulfillmentRepository', 'FulfillmentItem', 'FulfillmentItemRepository', 'FulfillmentSubitem', 'FulfillmentSubitemRepository', 'FulfillmentService', 'FulfillmentServiceRepository', 'FulfillmentAuditTrailRepository'],
     'ProviderList' => ['ProviderList', 'ProviderListRepository'],
@@ -221,6 +221,12 @@ switch ($partes_ruta[1] ?? null) {
           case 'get_services_table':
             $id_rfq = $partes_ruta[4];
             $ruta_elegida = 'scripts/service/get_services_table.php';
+            break;
+          case 'import_services':
+            $ruta_elegida = 'scripts/service/import_services.php';
+            break;
+          case 'import_services_template':
+            $ruta_elegida = 'scripts/service/import_services_template.php';
             break;
           default:
             break;

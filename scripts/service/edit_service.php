@@ -1,4 +1,9 @@
 <?php
+// The audit trail reads the session user: no session, no write.
+if (!ControlSesion::sesion_iniciada()) {
+  http_response_code(401);
+  exit;
+}
 if (isset($_POST['edit_service_button'])) {
   try {
     // Sanitize input data
@@ -13,8 +18,14 @@ if (isset($_POST['edit_service_button'])) {
     Conexion::abrir_conexion();
     $connection = Conexion::obtener_conexion();
 
+    // Row as it was, for the per-field audit events
+    $before = ServiceRepository::get_service($connection, $id_service);
+
     // Edit service
     $isEdited = ServiceRepository::edit_service($connection, $id_service, $description, $quantity, $unit_price, $total_price, $id_room);
+    if ($isEdited && $before) {
+      AuditTrailRepository::service_events($connection, $before, $description, $quantity, $unit_price, $id_room);
+    }
 
     // Close connection
     Conexion::cerrar_conexion();

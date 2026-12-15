@@ -17,6 +17,7 @@ $(document).ready(function () {
       $('#services_section').html(html);
     });
   }
+  window.refreshServicesSection = refreshServicesSection; // js/import_services_modal.js
 
   function svcAjaxPost(url, data, onSuccess) {
     $.ajax({
