@@ -166,7 +166,7 @@
           <div class="form-group col-md-6">
             <label for="reference_url">Reference URL</label>
             <input type="text" class="form-control form-control-sm" id="reference_url" name="reference_url"
-                   value="<?= $quote->getReferenceUrl(); ?>">
+                   value="<?= htmlspecialchars((string)$quote->getReferenceUrl(), ENT_QUOTES, 'UTF-8'); ?>">
           </div>
         </div>
       </div>
