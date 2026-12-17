@@ -2,7 +2,7 @@
 
 The partner now sends `reference_url` on every opportunity record, but inbound sync discards it, so `rfq.reference_url` is never filled from the partner.
 
-**Status:** planned
+**Status:** fixed
 
 ## Steps to reproduce
 

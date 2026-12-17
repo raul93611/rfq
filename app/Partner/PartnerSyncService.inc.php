@@ -233,11 +233,20 @@ class PartnerSyncService {
       'end_date' => $raw['end_date'] ?? null,
       'status' => isset($raw['status']) ? strtolower(trim((string)$raw['status'])) : null,
       'assignee_email' => $raw['assignee_email'] ?? null,
+      'reference_url' => self::normalizeReferenceUrl($raw['reference_url'] ?? null),
       'shared_updated_at' => $raw['shared_updated_at'] ?? null,
       'removed' => !empty($raw['removed']),
       // null = "this notice did not carry a file list" (must not be read as "all files removed")
       'files' => isset($raw['files']) && is_array($raw['files']) ? $raw['files'] : null,
     ];
+  }
+
+  /** An absolute http(s) URL of at most 255 chars (the column width), trimmed; anything else → null. */
+  private static function normalizeReferenceUrl($url) {
+    if (!is_string($url)) return null;
+    $url = trim($url);
+    if ($url === '' || strlen($url) > 255 || filter_var($url, FILTER_VALIDATE_URL) === false) return null;
+    return in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true) ? $url : null;
   }
 
   /** Our edit of "is this safe to hide": still Created, never priced, nothing attached to it. */
@@ -396,6 +405,10 @@ class PartnerSyncService {
     if (isset(self::INBOUND_STATUS[$rec['status']]) && !self::isPostAward($row)) {
       $assign('comments', 'Status', self::INBOUND_STATUS[$rec['status']]);
     }
+    // Inbound only, fill if empty: a URL already entered here is never overwritten (not in buildPayload()).
+    if (($rec['reference_url'] ?? null) !== null && trim((string)$row['reference_url']) === '') {
+      $set[] = 'reference_url = :ru'; $params[':ru'] = $rec['reference_url']; $changed[] = 'Reference URL';
+    }
     if (trim((string)$row['solicitation_number']) === '' && $rec['solicitation_number'] !== '') {
       $set[] = 'solicitation_number = :sn'; $params[':sn'] = $rec['solicitation_number'];
       $set[] = 'solicitation_key = :sk'; $params[':sk'] = PartnerShareRepository::normalizeKey($rec['solicitation_number']);
@@ -459,7 +472,7 @@ class PartnerSyncService {
       'fulfillment_pending' => 0, 'fulfillment_shipping_cost' => 0, 'fulfillment_shipping' => null,
       'type_of_contract' => null, 'net30_fulfillment' => null, 'sales_commission' => null, 'services_payment_term' => 'Net 30',
       'city' => null, 'zip_code' => null, 'state' => null, 'client' => is_string($rec['agency']) ? trim($rec['agency']) : null,
-      'deleted' => 0, 'client_payment_terms' => 'Net 30', 'reference_url' => '', 'priority' => null,
+      'deleted' => 0, 'client_payment_terms' => 'Net 30', 'reference_url' => $rec['reference_url'] ?? '', 'priority' => null,
       'name' => is_string($rec['name']) && trim($rec['name']) !== '' ? trim($rec['name']) : $number,
     ]);
     list($inserted, $id) = RepositorioRfq::insertar_cotizacion($conexion, $rfq);

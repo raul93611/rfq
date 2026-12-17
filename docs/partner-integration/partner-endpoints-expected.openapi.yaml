@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Partner endpoints expected by E-logic
-  version: 1.0.0
+  version: 1.1.0
   summary: The contract the partner platform implements so E-logic can pull from it and notify it.
   description: |
     These are the endpoints **E-logic calls on the partner's platform**. Treat this as a server-side
@@ -182,6 +182,15 @@ components:
         assignee_email:
           type: string
           description: Used only to pick the owner when E-logic creates the quote; never applied to an existing quote.
+        reference_url:
+          type: [string, "null"]
+          format: uri
+          maxLength: 255
+          description: |
+            Link to the opportunity's public listing (absolute `http://` or `https://`). `null` or absent
+            when there is none. Inbound only — E-logic never sends it back. Filled in only while E-logic's own
+            Reference URL is blank; a URL already entered in E-logic is kept. Anything else is ignored.
+          example: https://sam.gov/opp/abc/view
         shared_updated_at:
           type: string
           format: date-time

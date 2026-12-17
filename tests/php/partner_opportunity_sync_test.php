@@ -697,6 +697,55 @@ try {
   check('lock released after resolveReview', true, $isFree($recR['record_id']));
 
   PartnerSyncService::$lockTimeout = $savedTimeout;
+
+  // ---------------------------------------------------------------- reference_url (inbound only, fill if empty)
+  echo "-- reference_url inbound\n";
+  $refAudit = function ($id) use ($val) {
+    return (string)$val("SELECT GROUP_CONCAT(audit_trail SEPARATOR ' | ') FROM audit_trails WHERE id_rfq = :i AND action_type = 'partner_sync_in'", [':i' => $id]);
+  };
+  // blank ours + newer record with a URL → filled, audited, no echo
+  $refQ = mkQuote($c, ['name' => 'Ref blank', 'reference_url' => '']);
+  PartnerShareRepository::saveShareSettings($c, $refQ, false, "REF-$run");
+  $recRef = incoming(['solicitation_number' => "REF-$run", 'name' => 'Ref blank', 'agency' => 'Test Agency', 'shared_updated_at' => '2026-11-01T10:00:00Z']);
+  PartnerSyncService::applyIncoming($c, $recRef);
+  $echoBase = outboxCount($c);
+  PartnerSyncService::applyIncoming($c, array_merge($recRef, ['shared_updated_at' => '2026-11-02T10:00:00Z', 'reference_url' => 'https://example.com/x']));
+  check('blank Reference URL filled from partner', 'https://example.com/x', quoteRow($c, $refQ)['reference_url']);
+  check('…audit line mentions Reference URL', true, strpos($refAudit($refQ), 'Reference URL') !== false);
+  check('…applying it enqueued nothing (no echo)', $echoBase, outboxCount($c));
+  PartnerSyncService::reconcile($c, $refQ);
+  check('…and the next reconcile still sees no difference', $echoBase, outboxCount($c));
+
+  // ours non-blank → kept
+  $refOurs = mkQuote($c, ['name' => 'Ref ours', 'reference_url' => 'https://ours.example/']);
+  PartnerShareRepository::saveShareSettings($c, $refOurs, false, "REFO-$run");
+  $recO = incoming(['solicitation_number' => "REFO-$run", 'name' => 'Ref ours', 'shared_updated_at' => '2026-11-01T10:00:00Z', 'reference_url' => 'https://theirs.example/y']);
+  PartnerSyncService::applyIncoming($c, $recO);
+  check('local Reference URL never overwritten', 'https://ours.example/', quoteRow($c, $refOurs)['reference_url']);
+
+  // invalid / missing values → nothing written
+  $refBad = mkQuote($c, ['name' => 'Ref bad', 'reference_url' => '']);
+  PartnerShareRepository::saveShareSettings($c, $refBad, false, "REFB-$run");
+  $recB = incoming(['solicitation_number' => "REFB-$run", 'name' => 'Ref bad']);
+  $hour = 10;
+  $bad = ['javascript:alert(1)', 'ftp://x', 'not a url', 'https://example.com/' . str_repeat('a', 236), null, '__absent__'];
+  check('setup: 256-char URL is 256 chars', 256, strlen($bad[3]));
+  foreach ($bad as $b) {
+    $r = array_merge($recB, ['shared_updated_at' => sprintf('2026-11-03T%02d:00:00Z', $hour++)]);
+    if ($b === '__absent__') unset($r['reference_url']); else $r['reference_url'] = $b;
+    PartnerSyncService::applyIncoming($c, $r);
+    check('rejected reference_url ' . var_export($b, true) . ' → nothing written', '', quoteRow($c, $refBad)['reference_url']);
+  }
+  check('normalizeIncoming keeps a valid https URL', 'HTTPS://Example.com/z', PartnerSyncService::normalizeIncoming(['reference_url' => '  HTTPS://Example.com/z '])['reference_url']);
+  check('normalizeIncoming drops a non-string', null, PartnerSyncService::normalizeIncoming(['reference_url' => ['https://x.y']])['reference_url']);
+
+  // new quote created from a record with a URL
+  $recN = incoming(['solicitation_number' => "REFN-$run", 'reference_url' => 'https://sam.gov/opp/abc/view']);
+  $resN = PartnerSyncService::applyIncoming($c, $recN);
+  check('setup: created', 'created', $resN['outcome']);
+  check('created quote gets the partner Reference URL', 'https://sam.gov/opp/abc/view', quoteRow($c, $resN['id_rfq'])['reference_url']);
+  $resN2 = PartnerSyncService::applyIncoming($c, incoming(['solicitation_number' => "REFN2-$run"]));
+  check('created quote without a URL stores blank', '', quoteRow($c, $resN2['id_rfq'])['reference_url']);
 } catch (Throwable $e) {
   $fail++;
   echo "  FAIL  unexpected " . get_class($e) . ': ' . $e->getMessage() . "\n    at " . $e->getFile() . ':' . $e->getLine() . "\n";
